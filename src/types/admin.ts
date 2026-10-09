@@ -1,5 +1,12 @@
 export type AdminTab = 'dashboard' | 'messages' | 'overview' | 'activity' | 'notifications' | 'settings';
 
+export interface ChatTurn {
+  id: string;
+  sender: 'visitor' | 'ai';
+  text: string;
+  timestamp: string;
+}
+
 export interface ContactInquiry {
   id: string;
   firestoreDocId?: string;
@@ -13,6 +20,10 @@ export interface ContactInquiry {
   status: 'new' | 'replied' | 'archived';
   starred?: boolean;
   phone?: string;
+  aiReplied?: boolean;
+  aiReplyText?: string;
+  aiReplyTimestamp?: string;
+  conversation?: ChatTurn[];
 }
 
 export interface AdminUser {

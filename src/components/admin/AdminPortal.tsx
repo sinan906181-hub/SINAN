@@ -4,7 +4,6 @@ import {
   CURRENT_ADMIN,
   INITIAL_ACTIVITY_LOGS,
   INITIAL_NOTIFICATIONS,
-  INITIAL_CONTACT_INQUIRIES,
 } from '../../data/adminData';
 import { AdminLogin } from './AdminLogin';
 import { AdminSidebar } from './AdminSidebar';
@@ -29,6 +28,22 @@ import {
   where,
   getDocs,
 } from 'firebase/firestore';
+
+// Constant set of obsolete placeholder IDs to ensure mock items are never loaded
+const DUMMY_INQUIRY_IDS = new Set(['inq-101', 'inq-102', 'inq-103']);
+
+const isRealInquiry = (inq: any): inq is ContactInquiry => {
+  if (!inq || typeof inq !== 'object') return false;
+  if (!inq.id || DUMMY_INQUIRY_IDS.has(inq.id)) return false;
+  if (
+    inq.email === 'rahul.design@techcorp.io' ||
+    inq.email === 'sarah.j@creativemedia.co' ||
+    inq.email === 'anas.m@keralastartups.org'
+  ) {
+    return false;
+  }
+  return true;
+};
 
 interface AdminPortalProps {
   onBackToPortfolio: () => void;
@@ -58,11 +73,23 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
   });
 
   const [inquiries, setInquiries] = useState<ContactInquiry[]>(() => {
-    const saved = localStorage.getItem('sinan_admin_inquiries');
-    const parsed: ContactInquiry[] = saved ? JSON.parse(saved) : INITIAL_CONTACT_INQUIRIES;
-    const deleted = localStorage.getItem('sinan_deleted_inquiry_ids');
-    const deletedIds: string[] = deleted ? JSON.parse(deleted) : [];
-    return parsed.filter((i) => !deletedIds.includes(i.id) && (!i.firestoreDocId || !deletedIds.includes(i.firestoreDocId)));
+    try {
+      const saved = localStorage.getItem('sinan_admin_inquiries');
+      const parsed: ContactInquiry[] = saved ? JSON.parse(saved) : [];
+      const deleted = localStorage.getItem('sinan_deleted_inquiry_ids');
+      const deletedIds: string[] = deleted ? JSON.parse(deleted) : [];
+      // Keep ONLY genuine visitor messages, completely discarding old dummy entries
+      const sanitized = parsed.filter(
+        (i) =>
+          isRealInquiry(i) &&
+          !deletedIds.includes(i.id) &&
+          (!i.firestoreDocId || !deletedIds.includes(i.firestoreDocId))
+      );
+      localStorage.setItem('sinan_admin_inquiries', JSON.stringify(sanitized));
+      return sanitized;
+    } catch {
+      return [];
+    }
   });
 
   const [toasts, setToasts] = useState<ToastMessage[]>([]);
@@ -72,9 +99,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
     // 1. Local window event listener (instant local response)
     const handleContactSubmission = (e: any) => {
       const newInq = e.detail as ContactInquiry;
-      if (newInq) {
-        setInquiries((prev) => [newInq, ...prev.filter((i) => i.id !== newInq.id)]);
-        addToast(`New Inquiry: ${newInq.name}`, `Received note: "${newInq.topic}"`, 'info');
+      if (newInq && isRealInquiry(newInq)) {
+        setInquiries((prev) => [newInq, ...prev.filter((i) => i.id !== newInq.id && isRealInquiry(i))]);
+        addToast(`New Message: ${newInq.name}`, `Received note: "${newInq.topic}"`, 'info');
       }
       // Refresh notifications & logs
       const savedNotifs = localStorage.getItem('sinan_admin_notifications');
@@ -115,28 +142,38 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
                   status: data.status || 'new',
                   starred: data.starred ?? false,
                   phone: data.phone,
+                  aiReplied: data.aiReplied,
+                  aiReplyText: data.aiReplyText,
+                  aiReplyTimestamp: data.aiReplyTimestamp,
                 };
               })
               .filter(
                 (inq) =>
+                  isRealInquiry(inq) &&
                   !deletedIds.includes(inq.id) &&
                   (!inq.firestoreDocId || !deletedIds.includes(inq.firestoreDocId))
               );
 
             setInquiries((prev) => {
-              // Merge remote and local without duplicate IDs
+              // Merge remote and local without duplicate IDs, ensuring only real inquiries
               const map = new Map<string, ContactInquiry>();
               prev.forEach((item) => {
-                if (!deletedIds.includes(item.id) && (!item.firestoreDocId || !deletedIds.includes(item.firestoreDocId))) {
+                if (
+                  isRealInquiry(item) &&
+                  !deletedIds.includes(item.id) &&
+                  (!item.firestoreDocId || !deletedIds.includes(item.firestoreDocId))
+                ) {
                   map.set(item.id, item);
                 }
               });
               remoteInquiries.forEach((item) => {
-                if (!map.has(item.id)) {
+                if (isRealInquiry(item) && !map.has(item.id)) {
                   map.set(item.id, item);
                 }
               });
-              return Array.from(map.values());
+              const merged = Array.from(map.values());
+              localStorage.setItem('sinan_admin_inquiries', JSON.stringify(merged));
+              return merged;
             });
           }
         },

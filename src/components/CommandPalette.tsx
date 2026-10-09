@@ -9,7 +9,6 @@ import {
   Volume2,
   VolumeX,
   ExternalLink,
-  Shield,
   MessageSquare,
   FolderGit2,
   Image,
@@ -192,24 +191,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
               Operations & Chat
             </div>
             <div className="space-y-0.5 mt-1">
-              {onOpenAdmin && (
-                <button
-                  id="cmd-admin-portal-btn"
-                  onClick={() => {
-                    soundManager.playPop();
-                    onClose();
-                    onOpenAdmin();
-                  }}
-                  className="w-full flex items-center justify-between px-3 py-2 rounded-xl text-sm hover:bg-amber-400/10 text-left transition-colors group"
-                >
-                  <div className="flex items-center gap-3 text-amber-300">
-                    <Shield className="w-4 h-4 text-amber-400" />
-                    <span className="font-semibold">Launch Admin Portal</span>
-                  </div>
-                  <span className="text-xs text-amber-400 font-mono-code">Open OS</span>
-                </button>
-              )}
-
               <a
                 href="https://chat.google.com/"
                 target="_blank"

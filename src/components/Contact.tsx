@@ -1,4 +1,4 @@
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import { motion } from 'motion/react';
 import {
   Mail,
@@ -17,12 +17,16 @@ import {
   Globe,
   Flame,
   AlertCircle,
+  RotateCcw,
+  Bot,
+  User,
 } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
 import { db } from '../firebase';
-import { collection, addDoc, serverTimestamp } from 'firebase/firestore';
-import { ContactInquiry, NotificationItem, ActivityLog } from '../types/admin';
+import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
+import { ContactInquiry, NotificationItem, ActivityLog, ChatTurn } from '../types/admin';
+import { requestAiAutoReply } from '../utils/aiReplyService';
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -33,6 +37,7 @@ export const Contact: React.FC = () => {
   });
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
+  const [lastSubmittedEmail, setLastSubmittedEmail] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
   const formRef = useRef<HTMLFormElement>(null);
@@ -68,6 +73,13 @@ export const Contact: React.FC = () => {
     setIsSubmitting(true);
     setSubmitError(null);
 
+    const submittedName = formData.name.trim();
+    const submittedEmail = formData.email.trim();
+    const submittedService = formData.service;
+    const submittedMessage = formData.message.trim();
+
+    setLastSubmittedEmail(submittedEmail);
+
     const newInquiryId = 'inq-' + Date.now() + '-' + Math.random().toString(36).substring(2, 7);
     const now = new Date();
     const formattedDate = now.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
@@ -75,10 +87,10 @@ export const Contact: React.FC = () => {
 
     const newInquiry: ContactInquiry = {
       id: newInquiryId,
-      name: formData.name.trim(),
-      email: formData.email.trim(),
-      topic: formData.service,
-      message: formData.message.trim(),
+      name: submittedName,
+      email: submittedEmail,
+      topic: submittedService,
+      message: submittedMessage,
       timestamp: formattedTime,
       date: formattedDate,
       read: false,
@@ -98,10 +110,10 @@ export const Contact: React.FC = () => {
         console.warn('Firestore write warning (saving locally as fallback):', firestoreErr);
       }
 
-      // 2. Save directly into Admin Portal localStorage collections
+      // 2. Save into Admin Portal localStorage collections
       const existingInquiriesJson = localStorage.getItem('sinan_admin_inquiries');
       const existingInquiries: ContactInquiry[] = existingInquiriesJson ? JSON.parse(existingInquiriesJson) : [];
-      const updatedInquiries = [newInquiry, ...existingInquiries.filter(i => i.id !== newInquiry.id)];
+      const updatedInquiries = [newInquiry, ...existingInquiries.filter((i) => i.id !== newInquiry.id)];
       localStorage.setItem('sinan_admin_inquiries', JSON.stringify(updatedInquiries));
 
       // 3. Create Admin Notification
@@ -136,16 +148,68 @@ export const Contact: React.FC = () => {
       // 5. Dispatch real-time window event to instantly update active Admin Portal view
       window.dispatchEvent(new CustomEvent('sinan_contact_submitted', { detail: newInquiry }));
 
-      setIsSubmitting(false);
-      setIsSuccess(true);
-      soundManager.playSuccess();
+      // Clear the form fields immediately
       setFormData({
         name: '',
         email: '',
         service: 'Full-Stack Web Development',
         message: '',
       });
-      setTimeout(() => setIsSuccess(false), 6000);
+
+      setIsSubmitting(false);
+      setIsSuccess(true);
+      soundManager.playSuccess();
+
+      // Trigger automatic AI reply and dispatch to the visitor's email
+      requestAiAutoReply({
+        message: submittedMessage,
+        visitorName: submittedName,
+        visitorEmail: submittedEmail,
+        service: submittedService,
+      })
+        .then(async (aiResponse) => {
+          const aiTime = new Date().toLocaleTimeString('en-US', { hour: '2-digit', minute: '2-digit' });
+          const updatedInquiry: ContactInquiry = {
+            ...newInquiry,
+            status: 'replied',
+            aiReplied: true,
+            aiReplyText: aiResponse.reply,
+            aiReplyTimestamp: aiTime,
+          };
+
+          // Update in Firestore
+          if (newInquiry.firestoreDocId) {
+            try {
+              const docRef = doc(db, 'inquiries', newInquiry.firestoreDocId);
+              await updateDoc(docRef, {
+                aiReplied: true,
+                aiReplyText: aiResponse.reply,
+                aiReplyTimestamp: aiTime,
+                status: 'replied',
+                emailSentTo: submittedEmail,
+              });
+            } catch (dbErr) {
+              console.debug('Firestore inquiry update notice:', dbErr);
+            }
+          }
+
+          // Update in localStorage for Admin Portal
+          try {
+            const currentInqsJson = localStorage.getItem('sinan_admin_inquiries');
+            if (currentInqsJson) {
+              const inqs: ContactInquiry[] = JSON.parse(currentInqsJson);
+              const idx = inqs.findIndex((i) => i.id === newInquiry.id);
+              if (idx !== -1) {
+                inqs[idx] = updatedInquiry;
+                localStorage.setItem('sinan_admin_inquiries', JSON.stringify(inqs));
+                window.dispatchEvent(new CustomEvent('sinan_contact_submitted', { detail: updatedInquiry }));
+              }
+            }
+          } catch {}
+        })
+        .catch((err) => console.error('AI email auto-reply background dispatch error:', err));
+
+      setTimeout(() => setIsSuccess(false), 10000);
     } catch (err) {
       console.error('Submission failed:', err);
       setIsSubmitting(false);
@@ -350,176 +414,195 @@ export const Contact: React.FC = () => {
             </div>
           </div>
 
-          {/* Right Column: Premium High-End Transmission Form */}
+          {/* Right Column: Premium Transmission Form with Email Auto-Reply */}
           <div className="lg:col-span-7">
-            <form
-              ref={formRef}
-              onSubmit={handleSubmit}
-              className="p-7 sm:p-10 rounded-3xl bg-gradient-to-b from-[#0d1017] via-[#090b10] to-[#06080c] border border-white/[0.12] hover:border-[#a3e635]/30 transition-all duration-500 shadow-[0_20px_50px_rgba(0,0,0,0.6)] relative overflow-hidden space-y-5"
-            >
+            <div className="p-7 sm:p-10 rounded-3xl bg-gradient-to-b from-[#0d1017] via-[#090b10] to-[#06080c] border border-white/[0.12] hover:border-[#a3e635]/30 transition-all duration-500 shadow-[0_20px_50px_rgba(0,0,0,0.6)] relative overflow-hidden space-y-5">
               {/* Ambient Glow */}
               <div className="absolute -top-10 -right-10 w-72 h-72 bg-[#a3e635]/10 rounded-full blur-[100px] pointer-events-none" />
 
-              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08]">
+              {/* Header */}
+              <div className="flex items-center justify-between pb-4 border-b border-white/[0.08] relative z-10">
                 <span className="font-mono-code text-xs text-[#a3e635] tracking-widest uppercase font-bold">
                   TRANSMISSION FORM // INBOX
                 </span>
                 <span className="font-mono-code text-[11px] text-[#a3e635] flex items-center gap-1.5 bg-[#a3e635]/10 px-2.5 py-1 rounded-full border border-[#a3e635]/20 font-semibold">
                   <Sparkles className="w-3 h-3 text-[#a3e635]" />
-                  DIRECT TO SINAN
+                  AI EMAIL AUTO-REPLY
                 </span>
               </div>
 
-              {/* Name & Email Row */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                <div className="space-y-2">
-                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
-                    Your Name <span className="text-[#a3e635]">*</span>
-                  </label>
-                  <input
-                    type="text"
-                    required
-                    value={formData.name}
-                    onChange={(e) => setFormData({ ...formData, name: e.target.value })}
-                    placeholder="e.g. Alex Morgan"
-                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
-                  />
-                </div>
-
-                <div className="space-y-2">
-                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
-                    Your Email <span className="text-[#a3e635]">*</span>
-                  </label>
-                  <input
-                    type="email"
-                    required
-                    value={formData.email}
-                    onChange={(e) => setFormData({ ...formData, email: e.target.value })}
-                    placeholder="alex@company.com"
-                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
-                  />
-                </div>
-              </div>
-
-              {/* Service Selection */}
-              <div className="space-y-2">
-                <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
-                  <span>Primary Objective / Service</span>
-                  <span className="text-[10px] text-[#a3e635]/70 lowercase font-normal">choose domain</span>
-                </label>
-                <div className="relative">
-                  <select
-                    value={formData.service}
-                    onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                    className="w-full px-4 py-3.5 rounded-2xl bg-black/50 border border-white/15 focus:border-[#a3e635] focus:ring-2 focus:ring-[#a3e635]/20 text-white text-sm font-mono-code outline-none transition-all appearance-none cursor-pointer shadow-inner pr-10"
-                  >
-                    {serviceOptions.map((opt) => (
-                      <option key={opt} value={opt} className="bg-[#0b0e14] text-white py-2">
-                        {opt}
-                      </option>
-                    ))}
-                  </select>
-                  <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#a3e635]">
-                    <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                      <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
-                    </svg>
-                  </div>
-                </div>
-
-                {/* Quick Select Chips */}
-                <div className="flex flex-wrap gap-1.5 pt-1">
-                  {serviceOptions.slice(0, 3).map((pill) => (
-                    <button
-                      type="button"
-                      key={pill}
-                      onClick={() => {
-                        soundManager.playPop();
-                        setFormData((prev) => ({ ...prev, service: pill }));
-                      }}
-                      className={`text-[10px] font-mono-code px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
-                        formData.service === pill
-                          ? 'bg-[#a3e635]/20 border-[#a3e635] text-[#a3e635] font-semibold'
-                          : 'bg-white/[0.03] border-white/10 text-white/50 hover:text-white hover:border-white/20'
-                      }`}
-                    >
-                      + {pill}
-                    </button>
-                  ))}
-                </div>
-              </div>
-
-              {/* Message */}
-              <div className="space-y-2">
-                <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
-                  <span>Project Vision / Details <span className="text-[#a3e635]">*</span></span>
-                  <span className="text-[10px] text-[#a3e635] flex items-center gap-1 font-mono-code bg-[#a3e635]/10 px-2 py-0.5 rounded border border-[#a3e635]/20">
-                    <CornerDownLeft className="w-3 h-3" />
-                    Press Enter ↵ to send
-                  </span>
-                </label>
-                <textarea
-                  required
-                  rows={4}
-                  value={formData.message}
-                  onChange={(e) => setFormData({ ...formData, message: e.target.value })}
-                  onKeyDown={handleTextareaKeyDown}
-                  placeholder="Describe your vision, timeline, and goals... (Press Enter to submit, Shift + Enter for new line)"
-                  className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all resize-none shadow-inner"
-                />
-              </div>
-
-              <div className="flex items-center justify-between text-[11px] font-mono-code text-white/40 px-1">
-                <span>Shift + Enter: New line</span>
-                <span className="text-[#a3e635]">Enter ↵ : Instant Transmission</span>
-              </div>
-
-              {/* Submit Button */}
-              <motion.button
-                type="submit"
-                disabled={isSubmitting}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.98 }}
-                onClick={() => soundManager.playClick()}
-                className="w-full group py-4 sm:py-4.5 rounded-2xl bg-gradient-to-r from-[#a3e635] via-[#bef264] to-[#a3e635] hover:brightness-110 text-slate-950 font-display font-black text-sm sm:text-base uppercase tracking-wider shadow-[0_0_30px_rgba(163,230,53,0.35)] flex items-center justify-center gap-3 transition-all cursor-pointer disabled:opacity-50"
-                data-cursor="button"
+              {/* Transmission Input Form */}
+              <form
+                ref={formRef}
+                onSubmit={handleSubmit}
+                className="space-y-5 relative z-10"
               >
-                {isSubmitting ? (
-                  <div className="flex items-center gap-2">
-                    <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                    <span>TRANSMITTING MESSAGE...</span>
+                {/* Name & Email Row */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
+                  <div className="space-y-2">
+                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
+                      Your Name <span className="text-[#a3e635]">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      value={formData.name}
+                      onChange={(e) => setFormData({ ...formData, name: e.target.value })}
+                      placeholder="e.g. Alex Morgan"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
+                    />
                   </div>
-                ) : (
-                  <>
-                    <span>TRANSMIT MESSAGE</span>
-                    <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
-                  </>
+
+                  <div className="space-y-2">
+                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
+                      Your Email (For AI Reply) <span className="text-[#a3e635]">*</span>
+                    </label>
+                    <input
+                      type="email"
+                      required
+                      value={formData.email}
+                      onChange={(e) => setFormData({ ...formData, email: e.target.value })}
+                      placeholder="alex@company.com"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
+                    />
+                  </div>
+                </div>
+
+                {/* Service Selection */}
+                <div className="space-y-2">
+                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
+                    <span>Primary Objective / Service</span>
+                    <span className="text-[10px] text-[#a3e635]/70 lowercase font-normal">choose domain</span>
+                  </label>
+                  <div className="relative">
+                    <select
+                      value={formData.service}
+                      onChange={(e) => setFormData({ ...formData, service: e.target.value })}
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/50 border border-white/15 focus:border-[#a3e635] focus:ring-2 focus:ring-[#a3e635]/20 text-white text-sm font-mono-code outline-none transition-all appearance-none cursor-pointer shadow-inner pr-10"
+                    >
+                      {serviceOptions.map((opt) => (
+                        <option key={opt} value={opt} className="bg-[#0b0e14] text-white py-2">
+                          {opt}
+                        </option>
+                      ))}
+                    </select>
+                    <div className="pointer-events-none absolute inset-y-0 right-0 flex items-center px-4 text-[#a3e635]">
+                      <svg className="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" d="M19 9l-7 7-7-7" />
+                      </svg>
+                    </div>
+                  </div>
+
+                  {/* Quick Select Chips */}
+                  <div className="flex flex-wrap gap-1.5 pt-1">
+                    {serviceOptions.slice(0, 3).map((pill) => (
+                      <button
+                        type="button"
+                        key={pill}
+                        onClick={() => {
+                          soundManager.playPop();
+                          setFormData((prev) => ({ ...prev, service: pill }));
+                        }}
+                        className={`text-[10px] font-mono-code px-2.5 py-1 rounded-lg border transition-all cursor-pointer ${
+                          formData.service === pill
+                            ? 'bg-[#a3e635]/20 border-[#a3e635] text-[#a3e635] font-semibold'
+                            : 'bg-white/[0.03] border-white/10 text-white/50 hover:text-white hover:border-white/20'
+                        }`}
+                      >
+                        + {pill}
+                      </button>
+                    ))}
+                  </div>
+                </div>
+
+                {/* Message */}
+                <div className="space-y-2">
+                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
+                    <span>Project Vision / Details <span className="text-[#a3e635]">*</span></span>
+                    <span className="text-[10px] text-[#a3e635] flex items-center gap-1 font-mono-code bg-[#a3e635]/10 px-2 py-0.5 rounded border border-[#a3e635]/20">
+                      <CornerDownLeft className="w-3 h-3" />
+                      Press Enter ↵ to send
+                    </span>
+                  </label>
+                  <textarea
+                    required
+                    rows={4}
+                    value={formData.message}
+                    onChange={(e) => setFormData({ ...formData, message: e.target.value })}
+                    onKeyDown={handleTextareaKeyDown}
+                    placeholder="Type your project message in English, മലയാളം, or Manglish... (Press Enter to transmit)"
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all resize-none shadow-inner"
+                  />
+                </div>
+
+                <div className="flex items-center justify-between text-[11px] font-mono-code text-white/40 px-1">
+                  <span>Shift + Enter: New line</span>
+                  <span className="text-[#a3e635]">Enter ↵ : Instant Transmission</span>
+                </div>
+
+                {/* Submit Button */}
+                <motion.button
+                  type="submit"
+                  disabled={isSubmitting}
+                  whileHover={{ scale: 1.01 }}
+                  whileTap={{ scale: 0.98 }}
+                  onClick={() => soundManager.playClick()}
+                  className="w-full group py-4 sm:py-4.5 rounded-2xl bg-gradient-to-r from-[#a3e635] via-[#bef264] to-[#a3e635] hover:brightness-110 text-slate-950 font-display font-black text-sm sm:text-base uppercase tracking-wider shadow-[0_0_30px_rgba(163,230,53,0.35)] flex items-center justify-center gap-3 transition-all cursor-pointer disabled:opacity-50"
+                  data-cursor="button"
+                >
+                  {isSubmitting ? (
+                    <div className="flex items-center gap-2">
+                      <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                      <span>TRANSMITTING & DISPATCHING TO EMAIL...</span>
+                    </div>
+                  ) : (
+                    <>
+                      <span>TRANSMIT MESSAGE</span>
+                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
+                    </>
+                  )}
+                </motion.button>
+
+                {/* Success Feedback with Email Notice */}
+                {isSuccess && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-5 rounded-2xl bg-[#a3e635]/15 border border-[#a3e635]/40 text-[#a3e635] text-xs font-mono-code space-y-2.5"
+                  >
+                    <div className="flex items-center gap-2.5 text-sm font-bold text-white">
+                      <CheckCircle2 className="w-5 h-5 text-[#a3e635] shrink-0" />
+                      <span>Transmission Dispatched & AI Reply Sent to Email!</span>
+                    </div>
+                    <p className="text-white/80 leading-relaxed">
+                      Your message has been delivered to Sinan's inbox. An automatic AI response has been dispatched to your email address (<span className="text-[#a3e635] font-semibold">{lastSubmittedEmail}</span>). Sinan will also review your note and follow up personally within 2-4 hours.
+                    </p>
+                    <div className="pt-1 flex items-center gap-3">
+                      <a
+                        href="https://wa.me/919061814655"
+                        target="_blank"
+                        rel="noreferrer"
+                        className="text-[11px] text-[#25D366] hover:underline flex items-center gap-1 font-semibold"
+                      >
+                        <span>Need urgent discussion? Chat directly on WhatsApp (+91 9061814655) →</span>
+                      </a>
+                    </div>
+                  </motion.div>
                 )}
-              </motion.button>
 
-              {/* Success Feedback */}
-              {isSuccess && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-2xl bg-[#a3e635]/15 border border-[#a3e635]/40 text-[#a3e635] text-xs font-mono-code flex items-center gap-2.5"
-                >
-                  <CheckCircle2 className="w-5 h-5 shrink-0" />
-                  <span>Message dispatched successfully to Sinan's Admin Portal! Reply will be sent within 2-4 hours.</span>
-                </motion.div>
-              )}
-
-              {/* Error Feedback */}
-              {submitError && (
-                <motion.div
-                  initial={{ opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-mono-code flex items-center gap-2.5"
-                >
-                  <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
-                  <span>{submitError}</span>
-                </motion.div>
-              )}
-            </form>
+                {/* Error Feedback */}
+                {submitError && (
+                  <motion.div
+                    initial={{ opacity: 0, y: 10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    className="p-4 rounded-2xl bg-rose-500/15 border border-rose-500/40 text-rose-300 text-xs font-mono-code flex items-center gap-2.5"
+                  >
+                    <AlertCircle className="w-5 h-5 shrink-0 text-rose-400" />
+                    <span>{submitError}</span>
+                  </motion.div>
+                )}
+              </form>
+            </div>
           </div>
         </div>
       </div>

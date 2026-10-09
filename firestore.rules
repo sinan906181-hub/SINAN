@@ -51,6 +51,11 @@ service cloud.firestore {
       allow write: if isAuthenticated();
     }
 
+    // Portfolio & App Visibility Configuration
+    match /settings/{docId} {
+      allow read, write: if true;
+    }
+
     // Contact Inquiries submitted by portfolio visitors to Admin Portal
     match /inquiries/{inquiryId} {
       allow create: if true;

@@ -7,49 +7,12 @@ import {
   ContactInquiry,
 } from '../types/admin';
 
-export const INITIAL_CONTACT_INQUIRIES: ContactInquiry[] = [
-  {
-    id: 'inq-101',
-    name: 'Rahul Varma',
-    email: 'rahul.design@techcorp.io',
-    topic: 'Project Collaboration',
-    message: 'Hello Sinan, loved the Sadad Class Union and NeuralFlow platforms. We have an upcoming enterprise dashboard requiring custom UI engineering with React & Tailwind. Would love to collaborate!',
-    timestamp: '15 mins ago',
-    date: 'Today at 07:15 PM',
-    read: false,
-    status: 'new',
-    starred: true,
-  },
-  {
-    id: 'inq-102',
-    name: 'Sarah Jenkins',
-    email: 'sarah.j@creativemedia.co',
-    topic: 'Creative Video / Media',
-    message: 'Hi Sinan, saw your YouTube channel and video post-production work. We are producing a tech documentary series and want you to lead our visual aesthetic editing.',
-    timestamp: '2 hours ago',
-    date: 'Today at 05:30 PM',
-    read: false,
-    status: 'new',
-    starred: false,
-  },
-  {
-    id: 'inq-103',
-    name: 'Anas Mohammed',
-    email: 'anas.m@keralastartups.org',
-    topic: 'UI/UX Design Work',
-    message: 'Salam Sinan, we are building a student community portal for our college network. Can you design the mobile-first UX and high-fidelity prototypes?',
-    timestamp: '1 day ago',
-    date: 'Yesterday at 11:20 AM',
-    read: true,
-    status: 'replied',
-    starred: false,
-  },
-];
+export const INITIAL_CONTACT_INQUIRIES: ContactInquiry[] = [];
 
 export const CURRENT_ADMIN: AdminUser = {
   id: 'usr-admin-01',
-  name: 'Admin',
-  email: 'admin@gmail.com',
+  name: 'Hafiz Muhammed Sinan',
+  email: 'msinank003@gmail.com',
   role: 'Super Admin',
   avatarUrl: 'https://images.unsplash.com/photo-1534528741775-53994a69daeb?q=80&w=200&auto=format&fit=crop',
   lastLogin: 'Just now (IP: 49.37.142.88)',
@@ -119,7 +82,7 @@ export const INITIAL_ACTIVITY_LOGS: ActivityLog[] = [
   {
     id: 'log-01',
     timestamp: '2 mins ago',
-    user: 'Sinan K (admin@sinan.dev)',
+    user: 'Sinan K (sinan906181@gmail.com)',
     action: 'Admin session authenticated via Multi-Factor',
     category: 'Auth',
     ip: '49.37.142.88',

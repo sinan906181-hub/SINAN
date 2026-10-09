@@ -122,7 +122,7 @@ export const AdminMessagesTab: React.FC<AdminMessagesTabProps> = ({
     soundManager.playClick();
     const subject = `Re: ${inquiry.topic} - Response from Sinan K`;
     const responseNote = quickReplyText.trim() || 'Thank you for reaching out through my portfolio! I reviewed your message and would love to collaborate.';
-    const body = `Hi ${inquiry.name},\n\n${responseNote}\n\n---\nOriginal Note from ${inquiry.name} (${inquiry.date}):\n"${inquiry.message}"\n\nBest regards,\nHafiz Muhammed Sinan K\nCreative Developer & Designer\nMalappuram, Kerala, India\nPortfolio: https://sinan.dev`;
+    const body = `Hi ${inquiry.name},\n\n${responseNote}\n\n---\nOriginal Note from ${inquiry.name} (${inquiry.date}):\n"${inquiry.message}"\n\nBest regards,\nHafiz Muhammed Sinan K\nCreative Developer & Designer\nMalappuram, Kerala, India\nPortfolio: https://muhammedsinank.vercel.app/`;
 
     // Direct Web Gmail Compose URL (opens Gmail in a new tab with recipient, subject, and drafted body ready to send)
     const gmailUrl = `https://mail.google.com/mail/?view=cm&fs=1&to=${encodeURIComponent(
@@ -304,7 +304,10 @@ export const AdminMessagesTab: React.FC<AdminMessagesTabProps> = ({
             {filteredInquiries.length === 0 ? (
               <div className="p-8 text-center rounded-2xl bg-[#0c101a]/40 border border-white/5 space-y-2">
                 <Inbox className="w-8 h-8 text-slate-600 mx-auto" />
-                <p className="text-xs text-slate-400 font-medium">No inquiries found in this category.</p>
+                <p className="text-xs text-slate-300 font-medium">No visitor messages received yet</p>
+                <p className="text-[11px] text-slate-500 font-mono-code">
+                  Only genuine messages submitted by people through your contact form will appear here. No dummy data.
+                </p>
               </div>
             ) : (
               filteredInquiries.map((inq) => {
@@ -491,6 +494,57 @@ export const AdminMessagesTab: React.FC<AdminMessagesTabProps> = ({
                 </div>
               </div>
 
+              {/* AI Automatic Reply Status & History */}
+              {selectedInquiry.aiReplyText && (
+                <div className="space-y-2 p-5 rounded-2xl bg-gradient-to-r from-[#a3e635]/10 via-[#a3e635]/5 to-transparent border border-[#a3e635]/30">
+                  <div className="flex items-center justify-between">
+                    <span className="inline-flex items-center gap-2 text-xs font-mono-code text-[#a3e635] font-bold uppercase tracking-wider">
+                      <Sparkles className="w-3.5 h-3.5 text-[#a3e635] animate-pulse" />
+                      AI Automatic Reply Sent (Instant)
+                    </span>
+                    {selectedInquiry.aiReplyTimestamp && (
+                      <span className="text-[10px] font-mono-code text-white/50">
+                        {selectedInquiry.aiReplyTimestamp}
+                      </span>
+                    )}
+                  </div>
+                  <div className="text-xs sm:text-sm text-white/90 leading-relaxed whitespace-pre-wrap font-sans pt-1">
+                    {selectedInquiry.aiReplyText}
+                  </div>
+                  <div className="pt-2 flex items-center gap-1.5 text-[10px] font-mono-code text-[#a3e635]/80">
+                    <CheckCircle2 className="w-3 h-3 text-[#a3e635]" />
+                    <span>Automatically dispatched to visitor's email ({selectedInquiry.email}) • No manual reply required</span>
+                  </div>
+                </div>
+              )}
+
+              {/* Multi-turn conversation history if present */}
+              {selectedInquiry.conversation && selectedInquiry.conversation.length > 2 && (
+                <div className="space-y-2 pt-2">
+                  <span className="text-[11px] font-mono-code uppercase tracking-wider text-slate-400 block">
+                    Full Chat Thread ({selectedInquiry.conversation.length} messages)
+                  </span>
+                  <div className="space-y-2 max-h-56 overflow-y-auto pr-2">
+                    {selectedInquiry.conversation.map((turn, tIdx) => (
+                      <div
+                        key={turn.id || tIdx}
+                        className={`p-3 rounded-xl text-xs font-sans ${
+                          turn.sender === 'visitor'
+                            ? 'bg-white/5 border border-white/10 text-white/90'
+                            : 'bg-[#a3e635]/10 border border-[#a3e635]/25 text-[#a3e635]'
+                        }`}
+                      >
+                        <div className="flex items-center justify-between text-[10px] font-mono-code text-white/50 mb-1">
+                          <span>{turn.sender === 'visitor' ? selectedInquiry.name : 'AI Assistant'}</span>
+                          <span>{turn.timestamp}</span>
+                        </div>
+                        <div className="leading-relaxed whitespace-pre-wrap">{turn.text}</div>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              )}
+
               {/* Quick Response & Direct Gmail Dispatch */}
               <div className="pt-4 border-t border-white/10 space-y-3">
                 <div className="flex items-center justify-between">
@@ -557,9 +611,13 @@ export const AdminMessagesTab: React.FC<AdminMessagesTabProps> = ({
           ) : (
             <div className="p-12 text-center rounded-3xl bg-[#0c101a]/60 border border-white/5 space-y-3">
               <Mail className="w-10 h-10 text-slate-600 mx-auto" />
-              <h4 className="font-bold text-sm text-slate-300">No Inquiry Selected</h4>
+              <h4 className="font-bold text-sm text-slate-300">
+                {inquiries.length === 0 ? 'No Messages in Inbox' : 'No Inquiry Selected'}
+              </h4>
               <p className="text-xs text-slate-500 max-w-sm mx-auto">
-                Choose any contact submission on the left list to read the full note and send a response.
+                {inquiries.length === 0
+                  ? 'Only real messages submitted by visitors from the portfolio contact form will appear here. No unwanted or dummy items.'
+                  : 'Choose any contact submission on the left list to read the full note and send a response.'}
               </p>
             </div>
           )}

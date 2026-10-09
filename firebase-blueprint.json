@@ -73,6 +73,17 @@
         "starred": { "type": "boolean", "required": false },
         "createdAt": { "type": "string", "required": false }
       }
+    },
+    "AppSettings": {
+      "collection": "settings",
+      "fields": {
+        "isAppHidden": { "type": "boolean", "required": true },
+        "headline": { "type": "string", "required": false },
+        "message": { "type": "string", "required": false },
+        "passcode": { "type": "string", "required": false },
+        "hideProfilePhoto": { "type": "boolean", "required": false },
+        "updatedAt": { "type": "string", "required": false }
+      }
     }
   }
 }

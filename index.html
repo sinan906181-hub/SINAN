@@ -3,10 +3,16 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Hafiz Muhammed</title>
-    <meta name="description" content="Official personal website of Hafiz Muhammed Sinan K (SINAN) — Creative developer, UI/UX designer, and content creator based in Malappuram, Kerala, India. Turning ideas into digital experiences." />
-    <meta name="keywords" content="Hafiz Muhammed Sinan K, SINAN, Sinan Malappuram, Sadad Class Union, Creative Developer, UI/UX Designer, Content Creator, AI Enthusiast, Kerala Developer, React, Next.js" />
+    <title>Hafiz Muhammed Sinan K — Creative Developer & UI/UX Designer</title>
+    <meta name="title" content="Hafiz Muhammed Sinan K — Creative Developer & UI/UX Designer" />
+    <meta name="description" content="Official personal portfolio of Hafiz Muhammed Sinan K (SINAN) — Creative Developer, UI/UX Designer, and Content Creator based in Malappuram, Kerala, India. Turning ideas into digital experiences." />
+    <meta name="keywords" content="Hafiz Muhammed Sinan K, Muhammed Sinan K, SINAN, Sinan Malappuram, Sadad Class Union, Creative Developer, UI/UX Designer, Content Creator, AI Enthusiast, Kerala Developer, React, Next.js" />
     <meta name="author" content="Hafiz Muhammed Sinan K" />
+    <meta name="robots" content="index, follow, max-image-preview:large, max-snippet:-1, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large" />
+
+    <!-- Canonical URL pointing strictly to the official Vercel homepage -->
+    <link rel="canonical" href="https://muhammedsinank.vercel.app/" />
 
     <!-- Favicon & App Icons -->
     <link rel="icon" type="image/x-icon" href="/favicon.ico" />
@@ -18,15 +24,17 @@
     
     <!-- Open Graph / Facebook -->
     <meta property="og:type" content="website" />
-    <meta property="og:url" content="https://sinan.dev" />
-    <meta property="og:title" content="Hafiz Muhammed Sinan K (SINAN) — Create. Learn. Inspire." />
-    <meta property="og:description" content="Turning Ideas Into Digital Experiences. Explore Sadad Class Union, projects, skills, creative YouTube content, and journey." />
+    <meta property="og:url" content="https://muhammedsinank.vercel.app/" />
+    <meta property="og:site_name" content="Hafiz Muhammed Sinan K Portfolio" />
+    <meta property="og:title" content="Hafiz Muhammed Sinan K (SINAN) — Creative Developer & UI/UX Designer" />
+    <meta property="og:description" content="Official personal portfolio of Hafiz Muhammed Sinan K (SINAN) — Creative Developer, UI/UX Designer, and Content Creator based in Malappuram, Kerala, India. Turning ideas into digital experiences." />
     <meta property="og:image" content="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop" />
 
     <!-- Twitter -->
     <meta name="twitter:card" content="summary_large_image" />
-    <meta name="twitter:title" content="Hafiz Muhammed Sinan K (SINAN) — Create. Learn. Inspire." />
-    <meta name="twitter:description" content="Turning Ideas Into Digital Experiences. Explore Sadad Class Union, projects, skills, creative YouTube content, and journey." />
+    <meta name="twitter:url" content="https://muhammedsinank.vercel.app/" />
+    <meta name="twitter:title" content="Hafiz Muhammed Sinan K (SINAN) — Creative Developer & UI/UX Designer" />
+    <meta name="twitter:description" content="Official personal portfolio of Hafiz Muhammed Sinan K (SINAN) — Creative Developer, UI/UX Designer, and Content Creator based in Malappuram, Kerala, India. Turning ideas into digital experiences." />
     <meta name="twitter:image" content="https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=1200&auto=format&fit=crop" />
     <meta name="theme-color" content="#090a0f" />
 
@@ -39,36 +47,52 @@
     <script type="application/ld+json">
     {
       "@context": "https://schema.org",
-      "@type": "Person",
-      "name": "Hafiz Muhammed Sinan K",
-      "alternateName": "SINAN",
-      "jobTitle": "Creative Developer & Content Creator",
-      "url": "https://sinan.dev",
-      "email": "sinan906181@gmail.com",
-      "telephone": "+919061814655",
-      "address": {
-        "@type": "PostalAddress",
-        "addressLocality": "Chokkad, Nilambur",
-        "addressRegion": "Malappuram, Kerala",
-        "addressCountry": "India"
-      },
-      "sameAs": [
-        "https://www.youtube.com/@mhd_sinanka",
-        "https://in.pinterest.com/",
-        "http://sadad-class-union.vercel.app/",
-        "https://github.com",
-        "https://instagram.com"
-      ],
-      "knowsAbout": [
-        "Web Development",
-        "UI/UX Design",
-        "Artificial Intelligence",
-        "Content Creation",
-        "Video Editing",
-        "React",
-        "TypeScript"
-      ],
-      "description": "Creative developer, student, AI enthusiast, designer, and content creator from Kerala, India."
+      "@graph": [
+        {
+          "@type": "WebSite",
+          "@id": "https://muhammedsinank.vercel.app/#website",
+          "url": "https://muhammedsinank.vercel.app/",
+          "name": "Hafiz Muhammed Sinan K Portfolio",
+          "description": "Official personal portfolio of Hafiz Muhammed Sinan K — Creative Developer and UI/UX Designer.",
+          "inLanguage": "en-US",
+          "publisher": {
+            "@id": "https://muhammedsinank.vercel.app/#person"
+          }
+        },
+        {
+          "@type": "Person",
+          "@id": "https://muhammedsinank.vercel.app/#person",
+          "name": "Hafiz Muhammed Sinan K",
+          "alternateName": ["SINAN", "Muhammed Sinan K", "Sinan Malappuram"],
+          "jobTitle": "Creative Developer & Content Creator",
+          "url": "https://muhammedsinank.vercel.app/",
+          "email": "sinan906181@gmail.com",
+          "telephone": "+919061814655",
+          "address": {
+            "@type": "PostalAddress",
+            "addressLocality": "Chokkad, Nilambur",
+            "addressRegion": "Malappuram, Kerala",
+            "addressCountry": "India"
+          },
+          "sameAs": [
+            "https://www.youtube.com/@mhd_sinanka",
+            "https://www.instagram.com/_mhs_sinanka/",
+            "https://in.pinterest.com/",
+            "http://sadad-class-union.vercel.app/",
+            "https://github.com"
+          ],
+          "knowsAbout": [
+            "Web Development",
+            "UI/UX Design",
+            "Artificial Intelligence",
+            "Content Creation",
+            "Video Editing",
+            "React",
+            "TypeScript"
+          ],
+          "description": "Creative developer, student, AI enthusiast, designer, and content creator from Kerala, India."
+        }
+      ]
     }
     </script>
   </head>

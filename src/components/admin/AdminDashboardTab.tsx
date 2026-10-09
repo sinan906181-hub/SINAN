@@ -117,14 +117,16 @@ export const AdminDashboardTab: React.FC<AdminDashboardTabProps> = ({
                 </span>
               ) : (
                 <span className="px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-300 text-xs font-mono-code">
-                  All Caught Up
+                  {inquiries.length === 0 ? 'No Messages Yet' : 'All Caught Up'}
                 </span>
               )}
             </div>
             <p className="text-xs text-slate-300">
               {unreadInquiries.length > 0
                 ? `Latest from ${unreadInquiries[0].name} (${unreadInquiries[0].topic}): "${unreadInquiries[0].message.slice(0, 65)}..."`
-                : `${inquiries.length} total contact messages routed to your Admin Console.`}
+                : inquiries.length > 0
+                ? `${inquiries.length} total contact messages routed to your Admin Console.`
+                : 'No messages received yet. Real visitor messages from your portfolio contact form will arrive here.'}
             </p>
           </div>
         </div>

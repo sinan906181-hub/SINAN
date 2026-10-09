@@ -26,7 +26,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
     { href: '#hero', label: 'Home' },
     { href: '#about', label: 'About' },
     { href: '#services', label: 'Services' },
-    { href: '#projects', label: 'Selected Work' },
     { href: '#skills', label: 'Skills' },
     { href: '#contact', label: 'Contact' },
   ];
@@ -142,23 +141,31 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
             ))}
           </div>
 
-          {onOpenAdmin && (
-            <button
-              id="footer-admin-btn"
-              onClick={onOpenAdmin}
-              className="flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono-code text-white/30 hover:text-[#a3e635] hover:bg-white/5 transition-all cursor-pointer"
-              title="Master Access"
-              aria-label="Admin Access"
-            >
-              <Shield className="w-3 h-3" />
-              <span>Dossier Admin</span>
-            </button>
-          )}
         </div>
 
         {/* Bottom Tier: Copyright */}
         <div className="flex flex-col sm:flex-row items-center justify-between gap-4 pt-6 border-t border-white/[0.06] text-[11px] font-mono-code text-white/40">
-          <div>
+          <div
+            onClick={() => {
+              if (onOpenAdmin) {
+                // Secret discrete trigger: triple-click copyright
+                const now = Date.now();
+                const last = (window as any).__lastAdminClick || 0;
+                const count = ((window as any).__adminClicks || 0) + 1;
+                (window as any).__lastAdminClick = now;
+                if (now - last < 800) {
+                  (window as any).__adminClicks = count;
+                  if (count >= 3) {
+                    (window as any).__adminClicks = 0;
+                    onOpenAdmin();
+                  }
+                } else {
+                  (window as any).__adminClicks = 1;
+                }
+              }
+            }}
+            className="select-none"
+          >
             © {new Date().getFullYear()} {PERSONAL_INFO.fullName}. Built with intentional craft.
           </div>
 

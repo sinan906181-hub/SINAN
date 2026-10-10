@@ -125,6 +125,11 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left Column: Big Interactive Typography (MUHAMMED / SINAN) */}
           <div className="lg:col-span-7 flex flex-col justify-center">
+            {/* Semantic H1 for Search Engine Discoverability */}
+            <h1 className="sr-only">
+              Hafiz Muhammed Sinan K | Portfolio &amp; Sinan Creative — Creative Developer, UI/UX Designer &amp; Video Editor in Kerala, India
+            </h1>
+
             {/* Interactive "MUHAMMED" line */}
             <motion.div
               style={{ x: textParallaxX, y: textParallaxY }}
@@ -286,7 +291,10 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
                   /* Profile Portrait Image (Smooth slow zoom on hover) */
                   <img
                     src={sinanPortraitImage}
-                    alt="Hafiz Muhammed Sinan K"
+                    alt="Hafiz Muhammed Sinan K - Creative Developer & UI/UX Designer in Kerala, India"
+                    width={340}
+                    height={425}
+                    loading="eager"
                     className="w-full h-full object-cover object-center filter contrast-[1.05] brightness-[0.98] transition-transform duration-700 ease-out group-hover:scale-105"
                     referrerPolicy="no-referrer"
                   />

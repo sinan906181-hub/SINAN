@@ -57,7 +57,9 @@ export const Projects: React.FC<ProjectsProps> = ({ onSelectProject }) => {
                 <div className="relative aspect-[16/10] w-full overflow-hidden bg-slate-950">
                   <img
                     src={project.image}
-                    alt={project.title}
+                    alt={`${project.title} - Hafiz Muhammed Sinan K Portfolio`}
+                    loading="lazy"
+                    decoding="async"
                     referrerPolicy="no-referrer"
                     className="w-full h-full object-cover filter contrast-[1.08] transition-transform duration-700 ease-out group-hover:scale-105"
                   />

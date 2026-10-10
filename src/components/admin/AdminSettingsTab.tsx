@@ -1,24 +1,19 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import {
   Save,
   MessageSquare,
   Shield,
   Sliders,
   Key,
-  Globe,
   CheckCircle2,
-  Lock,
   ExternalLink,
   Sparkles,
   Eye,
   EyeOff,
-  ShieldAlert,
-  KeyRound,
   AlertTriangle,
 } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 import { usePhotoVisibility } from '../../utils/usePhotoVisibility';
-import { useAppVisibility } from '../../utils/useAppVisibility';
 import sinanPortraitImage from '../../assets/images/regenerated_image_1789091925380.png';
 
 interface AdminSettingsTabProps {
@@ -27,37 +22,6 @@ interface AdminSettingsTabProps {
 
 export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({ onSaveSettings }) => {
   const { hidePhoto, toggleHidePhoto } = usePhotoVisibility();
-  const { isAppHidden, visibilityConfig, updateVisibilityConfig } = useAppVisibility();
-
-  // Local state for visibility controls
-  const [stealthActive, setStealthActive] = useState<boolean>(isAppHidden);
-  const [stealthHeadline, setStealthHeadline] = useState<string>(
-    visibilityConfig.headline || 'Portfolio In Stealth Mode // അപ്‌ഡേറ്റ് പുരോഗമിക്കുന്നു'
-  );
-  const [stealthMessage, setStealthMessage] = useState<string>(
-    visibilityConfig.message ||
-      'The portfolio is temporarily hidden from the public by the administrator. Public access is paused while scheduled upgrades are taking place.'
-  );
-  const [stealthPasscode, setStealthPasscode] = useState<string>(
-    visibilityConfig.passcode || '2026'
-  );
-
-  // Sync state when config updates remotely or via header toggle
-  useEffect(() => {
-    setStealthActive(isAppHidden);
-  }, [isAppHidden]);
-
-  useEffect(() => {
-    if (visibilityConfig.headline) {
-      setStealthHeadline(visibilityConfig.headline);
-    }
-    if (visibilityConfig.message) {
-      setStealthMessage(visibilityConfig.message);
-    }
-    if (visibilityConfig.passcode) {
-      setStealthPasscode(visibilityConfig.passcode);
-    }
-  }, [visibilityConfig.headline, visibilityConfig.message, visibilityConfig.passcode]);
 
   const [appName, setAppName] = useState('Sinan Platform OS');
   const [googleChatWebhook, setGoogleChatWebhook] = useState(
@@ -68,185 +32,15 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({ onSaveSettin
   const [sessionTimeoutHours, setSessionTimeoutHours] = useState(24);
   const [forwardContactToChat, setForwardContactToChat] = useState(true);
 
-  const handleToggleStealth = async () => {
-    soundManager.playPop();
-    const nextVal = !stealthActive;
-    setStealthActive(nextVal);
-    await updateVisibilityConfig({
-      isAppHidden: nextVal,
-      headline: stealthHeadline,
-      message: stealthMessage,
-      passcode: stealthPasscode,
-    });
-  };
-
-  const handleSubmit = async (e: React.FormEvent) => {
+  const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     soundManager.playSuccess();
-    await updateVisibilityConfig({
-      isAppHidden: stealthActive,
-      headline: stealthHeadline,
-      message: stealthMessage,
-      passcode: stealthPasscode,
-    });
     onSaveSettings();
   };
 
   return (
     <form onSubmit={handleSubmit} className="space-y-8 select-none max-w-4xl">
-      {/* 01: Core App Visibility & Stealth Lockdown (ആപ്പ് പ്രൈവസി - ആർക്കും കാണാത്ത രീതിയിലാക്കുക) */}
-      <div
-        className={`p-6 sm:p-7 rounded-3xl border transition-all duration-300 shadow-2xl space-y-6 ${
-          stealthActive
-            ? 'bg-rose-950/20 border-rose-500/40 shadow-rose-900/10'
-            : 'bg-[#0c101a]/90 border-lime-400/30 shadow-lime-900/10'
-        }`}
-      >
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-white/10 pb-5">
-          <div className="flex items-start sm:items-center gap-3.5">
-            <div
-              className={`p-3 rounded-2xl border shrink-0 ${
-                stealthActive
-                  ? 'bg-rose-500/20 text-rose-400 border-rose-500/40 animate-pulse'
-                  : 'bg-lime-400/15 text-lime-400 border-lime-400/30'
-              }`}
-            >
-              {stealthActive ? <Lock className="w-6 h-6" /> : <Globe className="w-6 h-6" />}
-            </div>
-            <div>
-              <div className="flex flex-wrap items-center gap-2">
-                <h3 className="font-display font-black text-lg text-white">
-                  App Visibility & Stealth Mode
-                </h3>
-                <span
-                  className={`px-3 py-0.5 rounded-full text-xs font-mono-code font-bold uppercase tracking-wider ${
-                    stealthActive
-                      ? 'bg-rose-500/30 text-rose-300 border border-rose-500/40'
-                      : 'bg-lime-400/20 text-lime-300 border border-lime-400/40'
-                  }`}
-                >
-                  {stealthActive ? '🔒 HIDDEN // ആർക്കും കാണില്ല' : '🌐 PUBLIC // എല്ലാവർക്കും കാണാം'}
-                </span>
-              </div>
-              <p className="text-xs sm:text-sm text-slate-300 mt-1">
-                ആപ്പ് ആർക്കും കാണാത്ത രീതിയിലാക്കാൻ (Stealth / Maintenance Lockdown) ഈ ഓപ്ഷൻ ഉപയോഗിക്കുക.
-              </p>
-            </div>
-          </div>
-
-          {/* Large Action Toggle Button */}
-          <button
-            type="button"
-            onClick={handleToggleStealth}
-            className={`px-5 py-2.5 rounded-2xl font-display font-bold text-xs uppercase tracking-wider flex items-center gap-2 transition-all cursor-pointer shadow-lg shrink-0 ${
-              stealthActive
-                ? 'bg-lime-400 hover:bg-lime-300 text-slate-950 shadow-lime-400/20'
-                : 'bg-rose-500 hover:bg-rose-600 text-white shadow-rose-500/20'
-            }`}
-          >
-            {stealthActive ? (
-              <>
-                <Globe className="w-4 h-4" />
-                <span>Make Public (ലൈവ് ആക്കുക)</span>
-              </>
-            ) : (
-              <>
-                <Lock className="w-4 h-4" />
-                <span>Hide App (ആർക്കും കാണാതെയാക്കുക)</span>
-              </>
-            )}
-          </button>
-        </div>
-
-        {/* Status Explanation Card */}
-        <div
-          className={`p-4 rounded-2xl border text-xs leading-relaxed ${
-            stealthActive
-              ? 'bg-rose-500/10 border-rose-500/20 text-rose-200'
-              : 'bg-lime-400/5 border-lime-400/20 text-slate-300'
-          }`}
-        >
-          {stealthActive ? (
-            <div className="flex items-start gap-2.5">
-              <ShieldAlert className="w-4 h-4 text-rose-400 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-rose-300 font-bold block mb-1">
-                  ആപ്പ് ഇപ്പോൾ പൂർണ്ണമായും ഹൈഡ് (Hidden) ചെയ്തിരിക്കുന്നു:
-                </strong>
-                സാധാരണ സന്ദർശകർ നിങ്ങളുടെ സൈറ്റ് തുറക്കുമ്പോൾ സ്റ്റെൽത്ത്/പ്രൈവറ്റ് സ്ക്രീൻ മാത്രമേ കാണൂ.
-                നിങ്ങളുടെ പോർട്ട്‌ഫോളിയോ, പ്രോജക്ടുകൾ, പേഴ്സണൽ വിവരങ്ങൾ എന്നിവ ആർക്കും കാണാൻ കഴിയില്ല.
-                അഡ്മിൻ ലോഗിൻ വഴിയോ താഴെയുള്ള പ്രൈവറ്റ് പാസ്‌കോഡ് വഴിയോ മാത്രമേ സൈറ്റ് തുറക്കാൻ സാധിക്കൂ.
-              </div>
-            </div>
-          ) : (
-            <div className="flex items-start gap-2.5">
-              <CheckCircle2 className="w-4 h-4 text-lime-400 shrink-0 mt-0.5" />
-              <div>
-                <strong className="text-lime-300 font-bold block mb-1">
-                  ആപ്പ് ഇപ്പോൾ എല്ലാവർക്കും കാണാം (Public & Live):
-                </strong>
-                ലോകമെമ്പാടുമുള്ള സന്ദർശകർക്ക് നിങ്ങളുടെ വെബ്‌സൈറ്റും പ്രോജക്ടുകളും സാധാരണപോലെ ആക്‌സസ് ചെയ്യാം.
-              </div>
-            </div>
-          )}
-        </div>
-
-        {/* Customization Options for Stealth Mode */}
-        <div className="space-y-4 pt-2">
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-            {/* Private Passcode Input */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-                <KeyRound className="w-3.5 h-3.5 text-amber-400" />
-                <span>Private Access Passcode (പ്രൈവറ്റ് പാസ്‌കോഡ്)</span>
-              </label>
-              <input
-                type="text"
-                value={stealthPasscode}
-                onChange={(e) => setStealthPasscode(e.target.value)}
-                placeholder="e.g. 2026 or 7860"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white font-mono-code focus:outline-none focus:border-amber-400"
-              />
-              <span className="text-[11px] text-slate-400 block">
-                ഈ കോഡ് അടിച്ചാൽ ലോഗിൻ ചെയ്യാതെ തന്നെ നിങ്ങൾക്ക് സൈറ്റ് താൽക്കാലികമായി കാണാം (Default: 2026).
-              </span>
-            </div>
-
-            {/* Headline */}
-            <div className="space-y-1.5">
-              <label className="text-xs font-semibold text-slate-200">
-                Stealth Headline (ഹെഡ്‌ലൈൻ)
-              </label>
-              <input
-                type="text"
-                value={stealthHeadline}
-                onChange={(e) => setStealthHeadline(e.target.value)}
-                placeholder="Portfolio In Stealth Mode"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400"
-              />
-              <span className="text-[11px] text-slate-400 block">
-                ഹൈഡ് ചെയ്യുമ്പോൾ സന്ദർശകർക്ക് മുകളിൽ കാണിക്കുന്ന തലക്കെട്ട്.
-              </span>
-            </div>
-          </div>
-
-          {/* Custom Message */}
-          <div className="space-y-1.5">
-            <label className="text-xs font-semibold text-slate-200">
-              Stealth Notice Message (വിശദീകരണ സന്ദേശം)
-            </label>
-            <textarea
-              rows={2}
-              value={stealthMessage}
-              onChange={(e) => setStealthMessage(e.target.value)}
-              placeholder="The portfolio is temporarily hidden from the public by the administrator..."
-              className="w-full px-3.5 py-2 rounded-xl bg-black/50 border border-white/10 text-xs text-white focus:outline-none focus:border-amber-400 leading-relaxed"
-            />
-          </div>
-        </div>
-      </div>
-
-      {/* 02: Profile Photo Visibility & Privacy Control */}
+      {/* Profile Photo Visibility & Privacy Control */}
       <div className="p-6 rounded-3xl bg-[#0c101a]/80 border border-white/10 shadow-xl space-y-5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-3">

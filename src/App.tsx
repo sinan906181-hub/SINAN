@@ -12,26 +12,10 @@ import { Footer } from './components/Footer';
 import { ResumeModal } from './components/ResumeModal';
 import { CommandPalette } from './components/CommandPalette';
 import { AdminPortal } from './components/admin/AdminPortal';
-import { StealthLockdownScreen } from './components/StealthLockdownScreen';
-import { useAppVisibility, AppVisibilityProvider } from './utils/useAppVisibility';
 import { PhotoVisibilityProvider } from './utils/usePhotoVisibility';
 import { soundManager } from './utils/audio';
-import { Lock, Settings, Globe } from 'lucide-react';
 
 function PortfolioApp() {
-  const {
-    isAppHidden,
-    visibilityConfig,
-    isSessionUnlocked,
-    unlockWithPasscode,
-    updateVisibilityConfig,
-  } = useAppVisibility();
-
-  // Check admin authentication in current session
-  const isAdminAuthenticated =
-    typeof window !== 'undefined' &&
-    localStorage.getItem('sinan_admin_auth') === 'true';
-
   // Modal and portal states
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
@@ -146,61 +130,10 @@ function PortfolioApp() {
     );
   }
 
-  // If the owner has hidden the app, restrict public access to Stealth Screen
-  if (isAppHidden && !isAdminAuthenticated && !isSessionUnlocked) {
-    return (
-      <StealthLockdownScreen
-        config={visibilityConfig}
-        onUnlockPasscode={unlockWithPasscode}
-        onOpenAdmin={() => {
-          soundManager.playPop();
-          setIsAdminPortalOpen(true);
-        }}
-      />
-    );
-  }
-
   return (
     <div className="min-h-screen bg-[#050507] text-white selection:bg-[#a3e635] selection:text-black transition-colors duration-300 font-sans">
       {/* Custom Cursor */}
       <CustomCursor />
-
-      {/* Persistent Floating Stealth Mode Alert for Admin / Authorized Owner */}
-      {isAppHidden && (
-        <aside
-          aria-label="Stealth mode active alert"
-          className="fixed top-3 left-1/2 -translate-x-1/2 z-50 px-4 py-2 rounded-2xl bg-rose-950/90 border border-rose-500/50 shadow-2xl backdrop-blur-md flex items-center gap-3 text-xs text-rose-200 animate-fadeIn"
-        >
-          <div className="flex items-center gap-1.5 font-bold text-rose-300">
-            <Lock className="w-3.5 h-3.5" />
-            <span>ആപ്പ് പ്രൈവറ്റ് മോഡിൽ (Stealth Active)</span>
-          </div>
-          <span className="hidden sm:inline text-white/30">|</span>
-          <span className="hidden sm:inline text-[11px] text-slate-300">
-            Only you can see this. Visitors see the hidden standby screen.
-          </span>
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.playPop();
-              setIsAdminPortalOpen(true);
-            }}
-            className="px-2.5 py-1 rounded-xl bg-white/10 hover:bg-white/20 text-white font-mono-code text-[10px] uppercase cursor-pointer"
-          >
-            Settings
-          </button>
-          <button
-            type="button"
-            onClick={() => {
-              soundManager.playPop();
-              updateVisibilityConfig({ isAppHidden: false });
-            }}
-            className="px-2.5 py-1 rounded-xl bg-lime-400 hover:bg-lime-300 text-slate-950 font-bold text-[10px] uppercase cursor-pointer"
-          >
-            Make Public
-          </button>
-        </aside>
-      )}
 
       {/* Top Neon Scroll Progress Indicator */}
       <div
@@ -281,11 +214,9 @@ function PortfolioApp() {
 export default function App() {
   return (
     <ThemeProvider>
-      <AppVisibilityProvider>
-        <PhotoVisibilityProvider>
-          <PortfolioApp />
-        </PhotoVisibilityProvider>
-      </AppVisibilityProvider>
+      <PhotoVisibilityProvider>
+        <PortfolioApp />
+      </PhotoVisibilityProvider>
     </ThemeProvider>
   );
 }

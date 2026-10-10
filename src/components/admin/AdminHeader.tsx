@@ -21,8 +21,6 @@ import { AdminTab, NotificationItem } from '../../types/admin';
 import { useTheme } from '../../context/ThemeContext';
 import { soundManager } from '../../utils/audio';
 import { usePhotoVisibility } from '../../utils/usePhotoVisibility';
-import { useAppVisibility } from '../../utils/useAppVisibility';
-import { Lock } from 'lucide-react';
 
 interface AdminHeaderProps {
   currentTab: AdminTab;
@@ -47,7 +45,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { hidePhoto, toggleHidePhoto } = usePhotoVisibility();
-  const { isAppHidden, toggleAppHidden } = useAppVisibility();
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [showQuickMenu, setShowQuickMenu] = useState(false);
 
@@ -126,33 +123,6 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
 
       {/* Right: Actions, Google Chat, Status, Notifications, Theme */}
       <div className="flex items-center gap-2 sm:gap-3">
-        {/* App Visibility / Stealth Mode Quick Button */}
-        <button
-          onClick={() => {
-            soundManager.playPop();
-            toggleAppHidden();
-          }}
-          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer ${
-            isAppHidden
-              ? 'bg-rose-500/20 border-rose-500/40 text-rose-300 hover:bg-rose-500/30 animate-pulse'
-              : 'bg-emerald-500/10 border-emerald-500/30 text-emerald-300 hover:bg-emerald-500/20'
-          }`}
-          title={
-            isAppHidden
-              ? 'ആപ്പ് ഇപ്പോൾ ഹൈഡ് ചെയ്തിരിക്കുകയാണ് (Hidden). ക്ലിക്ക് ചെയ്താൽ ലൈവ് ആക്കാം.'
-              : 'ആപ്പ് ഇപ്പോൾ ലൈവാണ് (Public). ക്ലിക്ക് ചെയ്താൽ ആർക്കും കാണാത്ത രീതിയിലാക്കാം (Hide).'
-          }
-        >
-          {isAppHidden ? (
-            <Lock className="w-3.5 h-3.5 text-rose-400" />
-          ) : (
-            <Globe className="w-3.5 h-3.5 text-emerald-400" />
-          )}
-          <span className="hidden md:inline font-bold">
-            {isAppHidden ? 'App: Hidden' : 'App: Public'}
-          </span>
-        </button>
-
         {/* Photo Privacy Quick Button */}
         <button
           onClick={() => {

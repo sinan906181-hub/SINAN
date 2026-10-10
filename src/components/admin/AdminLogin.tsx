@@ -23,14 +23,18 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
   onLoginSuccess,
   onBackToPortfolio,
 }) => {
-  const [identifier, setIdentifier] = useState('');
+  const [identifier, setIdentifier] = useState(() => {
+    return localStorage.getItem('sinan_admin_saved_email') || 'admin@gmail.com';
+  });
   const [password, setPassword] = useState('');
   const [showPassword, setShowPassword] = useState(false);
   const [rememberMe, setRememberMe] = useState(true);
   const [isLoading, setIsLoading] = useState(false);
   const [errorMsg, setErrorMsg] = useState('');
   const [showForgotModal, setShowForgotModal] = useState(false);
-  const [forgotEmail, setForgotEmail] = useState('');
+  const [forgotEmail, setForgotEmail] = useState(() => {
+    return localStorage.getItem('sinan_admin_saved_email') || 'admin@gmail.com';
+  });
   const [forgotSent, setForgotSent] = useState(false);
 
   const handleSubmit = (e: React.FormEvent) => {
@@ -42,7 +46,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
     const cleanPass = password.trim();
 
     if (!cleanId) {
-      setErrorMsg('Please enter your admin email or username.');
+      setErrorMsg('Please enter your admin email.');
       return;
     }
     if (!cleanPass) {
@@ -68,6 +72,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
         setErrorMsg('Invalid administrator credentials. Unauthorized access restricted.');
         soundManager.playClick();
       } else {
+        localStorage.setItem('sinan_admin_saved_email', cleanId);
         if (rememberMe) {
           localStorage.setItem('sinan_admin_auth', 'true');
         }
@@ -139,17 +144,17 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
               {/* Username / Email Field */}
               <div className="space-y-1.5">
                 <label className="block text-xs font-medium text-slate-300">
-                  Admin Email or Handle
+                  Admin Email
                 </label>
                 <div className="relative flex items-center">
                   <Mail className="absolute left-3.5 w-4 h-4 text-slate-400 pointer-events-none" />
                   <input
-                    type="text"
+                    type="email"
                     value={identifier}
                     onChange={(e) => setIdentifier(e.target.value)}
-                    placeholder="Enter registered email"
+                    placeholder="admin@gmail.com"
                     className="w-full pl-10 pr-4 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/50 transition-all font-mono-code"
-                    autoComplete="username"
+                    autoComplete="email"
                   />
                 </div>
               </div>
@@ -178,6 +183,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder="••••••••••••"
+                    autoFocus
                     className="w-full pl-10 pr-11 py-2.5 rounded-xl bg-white/[0.04] border border-white/10 text-sm text-white placeholder:text-slate-500 focus:outline-none focus:border-amber-400/50 focus:ring-1 focus:ring-amber-400/50 transition-all font-mono-code"
                     autoComplete="current-password"
                   />

@@ -231,7 +231,11 @@ export const ServicesSection: React.FC = () => {
                           <div className="relative w-full max-w-[240px] aspect-[16/10] rounded-xl overflow-hidden border border-[#a3e635]/40 shadow-lg shadow-[#a3e635]/10">
                             <img
                               src={service.image}
-                              alt={service.title}
+                              alt={`${service.title} - Hafiz Muhammed Sinan K | Sinan Creative Portfolio`}
+                              loading="lazy"
+                              decoding="async"
+                              width={240}
+                              height={150}
                               className="w-full h-full object-cover filter contrast-[1.1]"
                             />
                             <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />

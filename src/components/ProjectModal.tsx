@@ -93,7 +93,8 @@ export const ProjectModal: React.FC<ProjectModalProps> = ({ project, onClose }) 
                   >
                     <img
                       src={imgUrl}
-                      alt="thumbnail"
+                      alt={`${project.title} gallery preview ${idx + 1}`}
+                      loading="lazy"
                       referrerPolicy="no-referrer"
                       className="w-full h-full object-cover"
                     />

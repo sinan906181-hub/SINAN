@@ -116,7 +116,9 @@ export const Navbar: React.FC<NavbarProps> = ({
                 ) : (
                   <img
                     src={sinanPortraitImage}
-                    alt="Sinan"
+                    alt="Hafiz Muhammed Sinan K"
+                    width={36}
+                    height={36}
                     className="w-full h-full object-cover object-center group-hover:scale-110 transition-transform duration-300"
                     referrerPolicy="no-referrer"
                   />

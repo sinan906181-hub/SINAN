@@ -167,6 +167,17 @@ async function startServer() {
     res.json({ status: 'ok', service: 'Sinan Portfolio AI Auto-Reply & Email Dispatch' });
   });
 
+  // Explicit Technical SEO Endpoints
+  app.get('/robots.txt', (_req, res) => {
+    res.type('text/plain');
+    res.sendFile(path.resolve(__dirname, 'public', 'robots.txt'));
+  });
+
+  app.get('/sitemap.xml', (_req, res) => {
+    res.type('application/xml');
+    res.sendFile(path.resolve(__dirname, 'public', 'sitemap.xml'));
+  });
+
   // AI Auto-Reply & Email Dispatch Endpoint
   app.post('/api/ai-reply', async (req, res) => {
     try {

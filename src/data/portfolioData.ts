@@ -27,9 +27,9 @@ export const PERSONAL_INFO = {
   philosophy: `Design is not just what it looks like; it's how it empowers the human mind. I believe in minimal friction, tactile responsiveness, and pushing the boundaries of what the web can feel like.`,
   socialLinks: {
     youtube: 'https://www.youtube.com/@mhd_sinanka',
-    pinterest: 'https://in.pinterest.com/',
-    github: 'https://github.com',
-    instagram: 'https://www.instagram.com/_mhs_sinanka/',
+    pinterest: 'https://pin.it/725lpVh8P',
+    github: 'https://github.com/sinan906181-hub',
+    instagram: 'https://www.instagram.com/mhd_sinanka/',
     instagramSecondary: 'https://www.instagram.com/the_exe_0/',
     facebook: 'https://facebook.com',
     googleChat: 'https://chat.google.com/',
@@ -184,42 +184,6 @@ export const SKILLS_DATA: SkillItem[] = [
 ];
 
 export const PROJECTS_DATA: Project[] = [
-  {
-    id: 'sadad-class-union',
-    title: 'Sadad Class Union Platform',
-    tagline: 'Official digital union platform, student registry, and community event hub',
-    description:
-      'A responsive web application built for the Sadad Class Union featuring student directory, union events timeline, announcement boards, and interactive community resources.',
-    longDescription:
-      'Sadad Class Union is a dedicated community and student organization web platform developed by Hafiz Muhammed Sinan K. It brings together union members, students, and alumni through real-time notices, member profiles, event archives, and responsive modern layouts deployed on Vercel.',
-    category: 'Web',
-    tags: ['React', 'Next.js', 'Tailwind CSS', 'Vercel Deployment', 'TypeScript', 'Responsive UI'],
-    image: 'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1200&auto=format&fit=crop',
-    gallery: [
-      'https://images.unsplash.com/photo-1522071820081-009f0129c71c?q=80&w=1200&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1531482615713-2afd69097998?q=80&w=1200&auto=format&fit=crop',
-      'https://images.unsplash.com/photo-1523240795612-9a054b0db644?q=80&w=1200&auto=format&fit=crop',
-    ],
-    liveUrl: 'http://sadad-class-union.vercel.app/',
-    githubUrl: 'https://github.com',
-    featured: true,
-    year: '2025',
-    role: 'Creator & Lead Full-Stack Developer',
-    highlights: [
-      'Engineered high-speed single-page experience deployed on Vercel edge infrastructure',
-      'Centralized student profiles, union initiatives, event countdowns, and announcements',
-      'Optimized mobile-first responsiveness for students across devices in Kerala',
-    ],
-    challenges:
-      'Creating an accessible, fast-loading community portal for alumni and students with seamless mobile accessibility in low-bandwidth scenarios.',
-    solution:
-      'Architected clean component modularity with Tailwind styling, static generation, and edge CDN distribution on Vercel.',
-    metrics: [
-      { label: 'Uptime', value: '99.9%' },
-      { label: 'Platform', value: 'Vercel' },
-      { label: 'Community', value: 'Active Union' },
-    ],
-  },
   {
     id: 'neuralflow-studio',
     title: 'NeuralFlow AI Studio',

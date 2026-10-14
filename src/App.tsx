@@ -14,12 +14,67 @@ import { CommandPalette } from './components/CommandPalette';
 import { AdminPortal } from './components/admin/AdminPortal';
 import { PhotoVisibilityProvider } from './utils/usePhotoVisibility';
 import { soundManager } from './utils/audio';
+import {
+  getAdminShortcut,
+  matchesAdminShortcut,
+  SHORTCUT_UPDATED_EVENT,
+  AdminShortcutConfig,
+} from './utils/adminShortcut';
+import { SiteLockScreen } from './components/SiteLockScreen';
+import {
+  getSiteLockConfig,
+  isSiteSessionUnlocked,
+  SITE_LOCK_UPDATED_EVENT,
+  subscribeToCloudSiteLock,
+  SiteLockConfig,
+} from './utils/siteLock';
 
 function PortfolioApp() {
   // Modal and portal states
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isAdminPortalOpen, setIsAdminPortalOpen] = useState(false);
+  const [adminShortcut, setAdminShortcut] = useState<AdminShortcutConfig>(getAdminShortcut);
+  const adminShortcutRef = React.useRef<AdminShortcutConfig>(adminShortcut);
+
+  // Website Access Password Lock State
+  const [siteLock, setSiteLock] = useState<SiteLockConfig>(getSiteLockConfig);
+  const [isSessionUnlocked, setIsSessionUnlocked] = useState<boolean>(isSiteSessionUnlocked);
+
+  useEffect(() => {
+    adminShortcutRef.current = adminShortcut;
+  }, [adminShortcut]);
+
+  // Keep admin shortcut in sync in real-time
+  useEffect(() => {
+    const handleShortcutUpdate = (e: any) => {
+      const updated = e.detail || getAdminShortcut();
+      setAdminShortcut(updated);
+      adminShortcutRef.current = updated;
+    };
+    window.addEventListener(SHORTCUT_UPDATED_EVENT, handleShortcutUpdate);
+    return () => window.removeEventListener(SHORTCUT_UPDATED_EVENT, handleShortcutUpdate);
+  }, []);
+
+  // Sync site lock state across local updates and Cloud Firestore
+  useEffect(() => {
+    const handleSiteLockUpdate = (e: any) => {
+      const updated = e.detail || getSiteLockConfig();
+      setSiteLock(updated);
+      setIsSessionUnlocked(isSiteSessionUnlocked());
+    };
+    window.addEventListener(SITE_LOCK_UPDATED_EVENT, handleSiteLockUpdate);
+
+    const unsubscribeCloud = subscribeToCloudSiteLock((cloudConfig) => {
+      setSiteLock(cloudConfig);
+      setIsSessionUnlocked(isSiteSessionUnlocked());
+    });
+
+    return () => {
+      window.removeEventListener(SITE_LOCK_UPDATED_EVENT, handleSiteLockUpdate);
+      if (typeof unsubscribeCloud === 'function') unsubscribeCloud();
+    };
+  }, []);
 
   // Scroll Progress indicator
   const [scrollProgress, setScrollProgress] = useState(0);
@@ -76,8 +131,9 @@ function PortfolioApp() {
       const isBracketRight =
         code === 'BracketRight' || key === ']' || key === '}';
 
-      // Admin Portal Secret Trigger: Ctrl + Shift + A OR Ctrl + Shift + ]
-      if (isModifier && isShift && (keyLower === 'a' || code === 'KeyA' || isBracketRight)) {
+      // Admin Portal Exclusive Trigger: Dynamically configured shortcut (Default: Ctrl + Win + Alt + W)
+      // Strictly triggered ONLY when the exact configured key combination is pressed
+      if (matchesAdminShortcut(e, adminShortcutRef.current)) {
         e.preventDefault();
         soundManager.playPop();
         setIsAdminPortalOpen((prev) => !prev);
@@ -126,6 +182,17 @@ function PortfolioApp() {
           }
           setIsAdminPortalOpen(false);
         }}
+      />
+    );
+  }
+
+  // If website password protection is enabled and visitor has not unlocked it
+  if (siteLock.enabled && !isSessionUnlocked) {
+    return (
+      <SiteLockScreen
+        config={siteLock}
+        onUnlocked={() => setIsSessionUnlocked(true)}
+        onOpenAdmin={() => setIsAdminPortalOpen(true)}
       />
     );
   }

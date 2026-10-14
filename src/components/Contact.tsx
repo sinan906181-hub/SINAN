@@ -13,6 +13,7 @@ import {
   Clock,
   ExternalLink,
   Youtube,
+  Instagram,
   CornerDownLeft,
   Globe,
   Flame,
@@ -276,34 +277,6 @@ export const Contact: React.FC = () => {
                   <span>Response Time: Within 2-4 hours (IST)</span>
                 </div>
               </div>
-
-              {/* Featured Project Banner */}
-              <div className="mt-5 pt-4 border-t border-white/[0.08]">
-                <div className="text-[10px] font-mono-code text-[#a3e635] uppercase tracking-wider mb-2 flex items-center gap-1.5 font-bold">
-                  <Flame className="w-3.5 h-3.5" />
-                  FEATURED LIVE PROJECT
-                </div>
-                <a
-                  href="http://sadad-class-union.vercel.app/"
-                  target="_blank"
-                  rel="noreferrer"
-                  className="flex items-center justify-between p-3.5 rounded-2xl bg-white/[0.04] hover:bg-[#a3e635]/15 border border-white/10 hover:border-[#a3e635] transition-all duration-300 group/proj cursor-pointer"
-                  data-cursor="button"
-                >
-                  <div className="flex items-center gap-2.5">
-                    <Globe className="w-4 h-4 text-[#a3e635]" />
-                    <div>
-                      <div className="text-xs font-bold text-white group-hover/proj:text-[#a3e635] transition-colors">
-                        Sadad Class Union Portal
-                      </div>
-                      <div className="text-[11px] font-mono-code text-white/40 truncate max-w-[200px] sm:max-w-xs">
-                        sadad-class-union.vercel.app
-                      </div>
-                    </div>
-                  </div>
-                  <ExternalLink className="w-4 h-4 text-white/40 group-hover/proj:text-[#a3e635] transition-colors" />
-                </a>
-              </div>
             </div>
 
             {/* Direct Connect Buttons */}
@@ -407,6 +380,66 @@ export const Contact: React.FC = () => {
                   rel="noreferrer"
                   className="p-2.5 rounded-xl bg-red-500/15 hover:bg-red-500/25 text-red-400 transition-colors"
                   title="Visit YouTube"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+
+              {/* Instagram */}
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-pink-500/40 transition-all duration-300 shadow-md">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center">
+                    <Instagram className="w-5 h-5" />
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-mono-code text-white/40 uppercase tracking-wider">INSTAGRAM</div>
+                    <a
+                      href="https://www.instagram.com/mhd_sinanka/"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs sm:text-sm font-bold text-white hover:text-pink-400 font-mono-code transition-colors"
+                    >
+                      @mhd_sinanka
+                    </a>
+                  </div>
+                </div>
+                <a
+                  href="https://www.instagram.com/mhd_sinanka/"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="p-2.5 rounded-xl bg-pink-500/15 hover:bg-pink-500/25 text-pink-400 transition-colors"
+                  title="Visit Instagram"
+                >
+                  <ExternalLink className="w-4 h-4" />
+                </a>
+              </div>
+
+              {/* Pinterest */}
+              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-600/40 transition-all duration-300 shadow-md">
+                <div className="flex items-center gap-3">
+                  <div className="w-10 h-10 rounded-xl bg-red-600/10 text-red-500 flex items-center justify-center">
+                    <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
+                      <path d="M12 0C5.373 0 0 5.373 0 12c0 5.084 3.163 9.426 7.627 11.174-.105-.949-.2-2.405.042-3.441.218-.937 1.407-5.965 1.407-5.965s-.359-.719-.359-1.782c0-1.668.967-2.914 2.171-2.914 1.023 0 1.518.769 1.518 1.69 0 1.029-.655 2.568-.994 3.995-.283 1.194.599 2.169 1.777 2.169 2.133 0 3.772-2.249 3.772-5.495 0-2.873-2.064-4.882-5.012-4.882-3.414 0-5.418 2.561-5.418 5.207 0 1.031.397 2.138.893 2.738a.36.36 0 0 1 .083.345l-.333 1.36c-.053.22-.174.267-.402.161-1.499-.698-2.436-2.889-2.436-4.649 0-3.785 2.75-7.262 7.929-7.262 4.163 0 7.398 2.967 7.398 6.931 0 4.136-2.607 7.464-6.227 7.464-1.216 0-2.359-.632-2.75-1.378l-.748 2.853c-.271 1.043-1.002 2.35-1.492 3.146C9.57 23.812 10.763 24 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/>
+                    </svg>
+                  </div>
+                  <div>
+                    <div className="text-[10px] font-mono-code text-white/40 uppercase tracking-wider">PINTEREST</div>
+                    <a
+                      href="https://pin.it/725lpVh8P"
+                      target="_blank"
+                      rel="noreferrer"
+                      className="text-xs sm:text-sm font-bold text-white hover:text-red-400 font-mono-code transition-colors"
+                    >
+                      pin.it/725lpVh8P
+                    </a>
+                  </div>
+                </div>
+                <a
+                  href="https://pin.it/725lpVh8P"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="p-2.5 rounded-xl bg-red-600/15 hover:bg-red-600/25 text-red-500 transition-colors"
+                  title="Visit Pinterest"
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>

@@ -8,20 +8,68 @@ import {
   CheckCircle2,
   ExternalLink,
   Sparkles,
+  AlertTriangle,
+  KeyRound,
+  Lock,
   Eye,
   EyeOff,
-  AlertTriangle,
+  Keyboard,
+  Command,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
 import { usePhotoVisibility } from '../../utils/usePhotoVisibility';
 import sinanPortraitImage from '../../assets/images/regenerated_image_1789091925380.png';
+import {
+  getAdminShortcut,
+  formatShortcutString,
+  SHORTCUT_UPDATED_EVENT,
+  AdminShortcutConfig,
+} from '../../utils/adminShortcut';
+import {
+  getSiteLockConfig,
+  saveSiteLockConfig,
+  SITE_LOCK_UPDATED_EVENT,
+  SiteLockConfig,
+  unlockSiteSession,
+  relockSiteSession,
+} from '../../utils/siteLock';
 
 interface AdminSettingsTabProps {
   onSaveSettings: () => void;
+  onChangePassword?: () => void;
+  onChangeShortcut?: () => void;
+  onConfigureSiteLock?: () => void;
 }
 
-export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({ onSaveSettings }) => {
+export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({
+  onSaveSettings,
+  onChangePassword,
+  onChangeShortcut,
+  onConfigureSiteLock,
+}) => {
   const { hidePhoto, toggleHidePhoto } = usePhotoVisibility();
+
+  const [currentShortcut, setCurrentShortcut] = useState<AdminShortcutConfig>(getAdminShortcut);
+  const [siteLock, setSiteLock] = useState<SiteLockConfig>(getSiteLockConfig);
+  const [showPasswordPreview, setShowPasswordPreview] = useState(false);
+
+  React.useEffect(() => {
+    const handleUpdate = (e: any) => {
+      setCurrentShortcut(e.detail || getAdminShortcut());
+    };
+    window.addEventListener(SHORTCUT_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(SHORTCUT_UPDATED_EVENT, handleUpdate);
+  }, []);
+
+  React.useEffect(() => {
+    const handleSiteLockUpdate = (e: any) => {
+      setSiteLock(e.detail || getSiteLockConfig());
+    };
+    window.addEventListener(SITE_LOCK_UPDATED_EVENT, handleSiteLockUpdate);
+    return () => window.removeEventListener(SITE_LOCK_UPDATED_EVENT, handleSiteLockUpdate);
+  }, []);
 
   const [appName, setAppName] = useState('Sinan Platform OS');
   const [googleChatWebhook, setGoogleChatWebhook] = useState(
@@ -306,6 +354,183 @@ export const AdminSettingsTab: React.FC<AdminSettingsTabProps> = ({ onSaveSettin
               }`}
             />
           </button>
+        </div>
+
+        {/* Change Password Card */}
+        <div className="p-4 rounded-2xl bg-amber-500/[0.06] border border-amber-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-amber-400/20 text-amber-400 flex items-center justify-center shrink-0">
+              <KeyRound className="w-5 h-5" />
+            </div>
+            <div>
+              <span className="text-xs font-bold text-white block">
+                Admin Master Password & Email (പാസ്‌വേഡ് മാറ്റുക)
+              </span>
+              <span className="text-[11px] text-slate-400">
+                Update the master administrator login password and notification email.
+              </span>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playPop();
+              if (onChangePassword) onChangePassword();
+            }}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 text-xs font-bold font-display shadow-md shadow-amber-500/20 transition-all cursor-pointer flex items-center gap-2 shrink-0 active:scale-95"
+          >
+            <Lock className="w-3.5 h-3.5" />
+            <span>Change Password</span>
+          </button>
+        </div>
+
+        {/* Change Admin Secret Shortcut Card */}
+        <div className="p-4 rounded-2xl bg-sky-500/[0.06] border border-sky-500/20 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+          <div className="flex items-start sm:items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-sky-400/20 text-sky-400 flex items-center justify-center shrink-0">
+              <Keyboard className="w-5 h-5" />
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold text-white block">
+                  Admin Portal Secret Shortcut (ഷോർട്ട്കട്ട് മാറ്റുക)
+                </span>
+                <span className="px-2 py-0.5 rounded-full bg-sky-500/20 text-sky-300 text-[10px] font-mono border border-sky-500/30">
+                  Secret Trigger
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                Current trigger:
+              </p>
+              <div className="flex items-center gap-1.5 flex-wrap mt-1.5">
+                {formatShortcutString(currentShortcut)
+                  .split(' + ')
+                  .map((badge, idx) => (
+                    <span
+                      key={idx}
+                      className="px-2 py-0.5 rounded-md bg-white/10 border border-white/20 text-sky-300 font-mono text-[11px] font-bold shadow-sm"
+                    >
+                      {badge}
+                    </span>
+                  ))}
+              </div>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            onClick={() => {
+              soundManager.playPop();
+              if (onChangeShortcut) onChangeShortcut();
+            }}
+            className="px-4 py-2 rounded-xl bg-gradient-to-r from-sky-500 to-cyan-400 hover:from-sky-400 hover:to-cyan-300 text-slate-950 text-xs font-bold font-display shadow-md shadow-sky-500/20 transition-all cursor-pointer flex items-center gap-2 shrink-0 active:scale-95"
+          >
+            <Keyboard className="w-3.5 h-3.5" />
+            <span>Change Shortcut (ഷോർട്ട്കട്ട് മാറ്റുക)</span>
+          </button>
+        </div>
+
+        {/* Website Access Password Lock Card */}
+        <div
+          className={`p-4 rounded-2xl border transition-all flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 ${
+            siteLock.enabled
+              ? 'bg-rose-500/[0.08] border-rose-500/30'
+              : 'bg-emerald-500/[0.06] border-emerald-500/20'
+          }`}
+        >
+          <div className="flex items-start sm:items-center gap-3">
+            <div
+              className={`w-10 h-10 rounded-xl flex items-center justify-center shrink-0 ${
+                siteLock.enabled
+                  ? 'bg-rose-500/20 text-rose-400'
+                  : 'bg-emerald-500/20 text-emerald-400'
+              }`}
+            >
+              {siteLock.enabled ? (
+                <ShieldAlert className="w-5 h-5" />
+              ) : (
+                <ShieldCheck className="w-5 h-5" />
+              )}
+            </div>
+            <div>
+              <div className="flex items-center gap-2 flex-wrap">
+                <span className="text-xs font-bold text-white block">
+                  Website Access Password Protection (വെബ്‌സൈറ്റ് പാസ്‌വേഡ് ലോക്ക്)
+                </span>
+                <span
+                  className={`px-2 py-0.5 rounded-full text-[10px] font-mono font-bold border ${
+                    siteLock.enabled
+                      ? 'bg-rose-500/20 text-rose-300 border-rose-500/30'
+                      : 'bg-emerald-500/20 text-emerald-300 border-emerald-500/30'
+                  }`}
+                >
+                  {siteLock.enabled ? '🔒 ACTIVE (LOCKED)' : '🌐 PUBLIC ACCESS'}
+                </span>
+              </div>
+              <p className="text-[11px] text-slate-400 mt-0.5">
+                {siteLock.enabled
+                  ? 'The website is password protected. Visitors must enter the password to view your portfolio.'
+                  : 'Visitors can view the website freely. Enable lock if you want to keep the portfolio private.'}
+              </p>
+              <div className="flex items-center gap-2 mt-2 flex-wrap">
+                <span className="text-[10px] text-slate-400 font-mono">Current Password:</span>
+                <span className="px-2 py-0.5 rounded bg-black/40 border border-white/10 text-white font-mono text-xs font-bold">
+                  {showPasswordPreview ? siteLock.password : '••••••••••••'}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => {
+                    soundManager.playPop();
+                    setShowPasswordPreview(!showPasswordPreview);
+                  }}
+                  className="p-1 rounded text-slate-400 hover:text-white transition-colors cursor-pointer"
+                  title={showPasswordPreview ? 'Hide Password' : 'Show Password'}
+                >
+                  {showPasswordPreview ? (
+                    <EyeOff className="w-3.5 h-3.5" />
+                  ) : (
+                    <Eye className="w-3.5 h-3.5" />
+                  )}
+                </button>
+              </div>
+            </div>
+          </div>
+
+          <div className="flex items-center gap-2 self-end sm:self-center shrink-0">
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.playPop();
+                const newEnabled = !siteLock.enabled;
+                saveSiteLockConfig({ enabled: newEnabled });
+                if (!newEnabled) {
+                  unlockSiteSession(true);
+                } else {
+                  relockSiteSession();
+                }
+              }}
+              className={`px-3 py-2 rounded-xl text-xs font-bold transition-all cursor-pointer border ${
+                siteLock.enabled
+                  ? 'bg-rose-500/20 hover:bg-rose-500/30 text-rose-300 border-rose-500/40'
+                  : 'bg-emerald-500/20 hover:bg-emerald-500/30 text-emerald-300 border-emerald-500/40'
+              }`}
+            >
+              {siteLock.enabled ? 'Turn OFF Lock' : 'Turn ON Lock'}
+            </button>
+
+            <button
+              type="button"
+              onClick={() => {
+                soundManager.playPop();
+                if (onConfigureSiteLock) onConfigureSiteLock();
+              }}
+              className="px-4 py-2 rounded-xl bg-gradient-to-r from-amber-500 to-amber-400 hover:from-amber-400 hover:to-amber-300 text-slate-950 text-xs font-bold font-display shadow-md shadow-amber-500/20 transition-all cursor-pointer flex items-center gap-1.5 active:scale-95"
+            >
+              <KeyRound className="w-3.5 h-3.5" />
+              <span>Change Password (പാസ്‌വേഡ് മാറ്റുക)</span>
+            </button>
+          </div>
         </div>
       </div>
 

@@ -16,11 +16,22 @@ import {
   Zap,
   Eye,
   EyeOff,
+  KeyRound,
+  Keyboard,
+  Lock,
+  Unlock,
+  ShieldAlert,
+  ShieldCheck,
 } from 'lucide-react';
 import { AdminTab, NotificationItem } from '../../types/admin';
 import { useTheme } from '../../context/ThemeContext';
 import { soundManager } from '../../utils/audio';
 import { usePhotoVisibility } from '../../utils/usePhotoVisibility';
+import {
+  getSiteLockConfig,
+  SITE_LOCK_UPDATED_EVENT,
+  SiteLockConfig,
+} from '../../utils/siteLock';
 
 interface AdminHeaderProps {
   currentTab: AdminTab;
@@ -31,6 +42,9 @@ interface AdminHeaderProps {
   notifications: NotificationItem[];
   onMarkNotificationRead: (id: string) => void;
   onQuickAction: (actionType: string) => void;
+  onChangePassword?: () => void;
+  onChangeShortcut?: () => void;
+  onConfigureSiteLock?: () => void;
 }
 
 export const AdminHeader: React.FC<AdminHeaderProps> = ({
@@ -42,11 +56,23 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
   notifications,
   onMarkNotificationRead,
   onQuickAction,
+  onChangePassword,
+  onChangeShortcut,
+  onConfigureSiteLock,
 }) => {
   const { theme, toggleTheme } = useTheme();
   const { hidePhoto, toggleHidePhoto } = usePhotoVisibility();
   const [showNotifDropdown, setShowNotifDropdown] = useState(false);
   const [showQuickMenu, setShowQuickMenu] = useState(false);
+  const [siteLock, setSiteLock] = useState<SiteLockConfig>(getSiteLockConfig);
+
+  React.useEffect(() => {
+    const handleUpdate = (e: any) => {
+      setSiteLock(e.detail || getSiteLockConfig());
+    };
+    window.addEventListener(SITE_LOCK_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(SITE_LOCK_UPDATED_EVENT, handleUpdate);
+  }, []);
 
   const unreadCount = notifications.filter((n) => !n.read).length;
 
@@ -169,6 +195,71 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
           <ExternalLink className="w-3 h-3 opacity-60" />
         </a>
 
+        {/* Change Admin Password Button */}
+        <button
+          onClick={() => {
+            soundManager.playPop();
+            if (onChangePassword) {
+              onChangePassword();
+            } else {
+              onQuickAction('change_password');
+            }
+          }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/30 text-amber-300 text-xs font-medium transition-all cursor-pointer shadow-sm"
+          title="Change Admin Master Password & Email"
+        >
+          <KeyRound className="w-3.5 h-3.5 text-amber-400" />
+          <span className="hidden md:inline">Change Password</span>
+        </button>
+
+        {/* Change Admin Secret Shortcut Button */}
+        <button
+          onClick={() => {
+            soundManager.playPop();
+            if (onChangeShortcut) {
+              onChangeShortcut();
+            } else {
+              onQuickAction('change_shortcut');
+            }
+          }}
+          className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-sky-500/10 hover:bg-sky-500/20 border border-sky-500/30 text-sky-300 text-xs font-medium transition-all cursor-pointer shadow-sm"
+          title="Change Secret Admin Portal Shortcut (ഷോർട്ട്കട്ട് മാറ്റുക)"
+        >
+          <Keyboard className="w-3.5 h-3.5 text-sky-400" />
+          <span className="hidden lg:inline">Shortcut</span>
+        </button>
+
+        {/* Website Access Password Lock Button */}
+        <button
+          onClick={() => {
+            soundManager.playPop();
+            if (onConfigureSiteLock) {
+              onConfigureSiteLock();
+            } else {
+              onQuickAction('configure_site_lock');
+            }
+          }}
+          className={`flex items-center gap-1.5 px-3 py-1.5 rounded-xl border text-xs font-medium transition-all cursor-pointer shadow-sm ${
+            siteLock.enabled
+              ? 'bg-rose-500/15 hover:bg-rose-500/25 border-rose-500/40 text-rose-300 shadow-rose-500/10'
+              : 'bg-emerald-500/15 hover:bg-emerald-500/25 border-emerald-500/40 text-emerald-300 shadow-emerald-500/10'
+          }`}
+          title={
+            siteLock.enabled
+              ? 'Website is Locked with Password (ക്ലിക്ക് ചെയ്ത് മാറ്റുക)'
+              : 'Website is Public (ക്ലിക്ക് ചെയ്ത് ലോക്ക് ചെയ്യുക)'
+          }
+        >
+          {siteLock.enabled ? (
+            <Lock className="w-3.5 h-3.5 text-rose-400" />
+          ) : (
+            <Unlock className="w-3.5 h-3.5 text-emerald-400" />
+          )}
+          <span className="hidden sm:inline font-bold">
+            {siteLock.enabled ? 'Site Locked' : 'Site Public'}
+          </span>
+        </button>
+
         {/* Quick Action Dropdown */}
         <div className="relative">
           <button
@@ -182,12 +273,51 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
             <span className="hidden sm:inline">Quick Action</span>
             <ChevronDown className="w-3 h-3" />
           </button>
-
           {showQuickMenu && (
             <div
-              className="absolute right-0 mt-2 w-52 rounded-2xl bg-[#0f1422] border border-white/10 shadow-2xl p-1.5 space-y-1 text-xs text-slate-200 z-50 animate-in fade-in zoom-in-95 duration-150"
+              className="absolute right-0 mt-2 w-64 rounded-2xl bg-[#0f1422] border border-white/10 shadow-2xl p-1.5 space-y-1 text-xs text-slate-200 z-50 animate-in fade-in zoom-in-95 duration-150"
               onClick={() => setShowQuickMenu(false)}
             >
+              <button
+                onClick={() => {
+                  if (onConfigureSiteLock) onConfigureSiteLock();
+                  else onQuickAction('configure_site_lock');
+                }}
+                className={`w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-white/10 text-left transition-colors ${
+                  siteLock.enabled ? 'text-rose-300 font-semibold' : 'text-emerald-300'
+                }`}
+              >
+                {siteLock.enabled ? (
+                  <Lock className="w-4 h-4 text-rose-400" />
+                ) : (
+                  <Unlock className="w-4 h-4 text-emerald-400" />
+                )}
+                <span>
+                  {siteLock.enabled
+                    ? 'Website Lock (Currently Locked 🔒)'
+                    : 'Website Lock (Currently Public 🌐)'}
+                </span>
+              </button>
+              <button
+                onClick={() => {
+                  if (onChangeShortcut) onChangeShortcut();
+                  else onQuickAction('change_shortcut');
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-white/10 text-left transition-colors text-sky-300"
+              >
+                <Keyboard className="w-4 h-4 text-sky-400" />
+                <span>Change Portal Shortcut</span>
+              </button>
+              <button
+                onClick={() => {
+                  if (onChangePassword) onChangePassword();
+                  else onQuickAction('change_password');
+                }}
+                className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-white/10 text-left transition-colors text-amber-300"
+              >
+                <KeyRound className="w-4 h-4 text-amber-400" />
+                <span>Change Admin Password</span>
+              </button>
               <button
                 onClick={() => onQuickAction('flush_cdn')}
                 className="w-full flex items-center gap-2.5 px-3 py-2 rounded-xl hover:bg-white/10 text-left transition-colors"

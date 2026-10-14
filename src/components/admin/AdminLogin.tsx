@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import { soundManager } from '../../utils/audio';
+import { verifyAdminCredentials } from '../../utils/adminAuth';
 
 interface AdminLoginProps {
   onLoginSuccess: () => void;
@@ -58,15 +59,7 @@ export const AdminLogin: React.FC<AdminLoginProps> = ({
 
     setTimeout(() => {
       setIsLoading(false);
-      const validIdentifiers = [
-        'admin@gmail.com',
-        'admin',
-        'msinank003@gmail.com',
-        'sinan906181@gmail.com',
-        'sinan',
-      ];
-      const isAuthorized =
-        validIdentifiers.includes(cleanId) && cleanPass === 'admin of sinan';
+      const isAuthorized = verifyAdminCredentials(cleanId, cleanPass);
 
       if (!isAuthorized) {
         setErrorMsg('Invalid administrator credentials. Unauthorized access restricted.');

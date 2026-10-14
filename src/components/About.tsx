@@ -97,7 +97,7 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
                 I bridge the gap between high-concept visual aesthetics and high-performance frontend architecture. Every line of code and every micro-interaction is engineered to feel weightless, tactile, and unforgettable.
               </p>
               <p className="text-white/65 text-sm sm:text-base leading-relaxed">
-                Whether creating bespoke web platforms like the <span className="text-white underline decoration-[#a3e635]/60 underline-offset-4 font-semibold">Sadad Class Union</span> portal, crafting cinematic content on YouTube, or developing AI-assisted interfaces, I build experiences tailored for genuine growth.
+                Whether creating bespoke web platforms, crafting cinematic visual content on YouTube, or developing AI-assisted interfaces, I build experiences tailored for genuine growth.
               </p>
             </div>
 

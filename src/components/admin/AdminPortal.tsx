@@ -16,6 +16,9 @@ import { AdminNotificationsTab } from './AdminNotificationsTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
 import { AdminToast } from './AdminToast';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
+import { ChangePasswordModal } from './ChangePasswordModal';
+import { ChangeShortcutModal } from './ChangeShortcutModal';
+import { ChangeSiteLockModal } from './ChangeSiteLockModal';
 import { soundManager } from '../../utils/audio';
 import { db } from '../../firebase';
 import {
@@ -216,6 +219,11 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
     onConfirm: () => {},
   });
 
+  // Change Password, Shortcut & Site Lock Modal States
+  const [isChangePasswordOpen, setIsChangePasswordOpen] = useState(false);
+  const [isChangeShortcutOpen, setIsChangeShortcutOpen] = useState(false);
+  const [isSiteLockModalOpen, setIsSiteLockModalOpen] = useState(false);
+
   // Helper to add toast
   const addToast = (title: string, description?: string, type: ToastMessage['type'] = 'success') => {
     const id = 't-' + Date.now() + '-' + Math.random().toString(36).substr(2, 4);
@@ -408,6 +416,21 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
         addToast('Broadcast Dispatched', 'Broadcast alert queued to all subscribed developer webhooks.', 'info');
         break;
 
+      case 'change_password':
+        soundManager.playPop();
+        setIsChangePasswordOpen(true);
+        break;
+
+      case 'change_shortcut':
+        soundManager.playPop();
+        setIsChangeShortcutOpen(true);
+        break;
+
+      case 'configure_site_lock':
+        soundManager.playPop();
+        setIsSiteLockModalOpen(true);
+        break;
+
       default:
         break;
     }
@@ -503,6 +526,9 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
           notifications={notifications}
           onMarkNotificationRead={handleMarkNotificationRead}
           onQuickAction={handleQuickAction}
+          onChangePassword={() => setIsChangePasswordOpen(true)}
+          onChangeShortcut={() => setIsChangeShortcutOpen(true)}
+          onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
         />
 
         {/* Dynamic Tab Body */}
@@ -552,10 +578,39 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
           )}
 
           {currentTab === 'settings' && (
-            <AdminSettingsTab onSaveSettings={handleSaveSettings} />
+            <AdminSettingsTab
+              onSaveSettings={handleSaveSettings}
+              onChangePassword={() => setIsChangePasswordOpen(true)}
+              onChangeShortcut={() => setIsChangeShortcutOpen(true)}
+              onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
+            />
           )}
         </main>
       </div>
+
+      {/* Change Password Modal */}
+      <ChangePasswordModal
+        isOpen={isChangePasswordOpen}
+        onClose={() => setIsChangePasswordOpen(false)}
+        onSuccess={(msg) => addToast('Credentials Updated', msg, 'success')}
+      />
+
+      {/* Change Shortcut Modal */}
+      <ChangeShortcutModal
+        isOpen={isChangeShortcutOpen}
+        onClose={() => setIsChangeShortcutOpen(false)}
+        onSuccess={(msg) => addToast('Shortcut Updated', msg, 'success')}
+      />
+
+      {/* Website Password Lock Modal */}
+      <ChangeSiteLockModal
+        isOpen={isSiteLockModalOpen}
+        onClose={() => setIsSiteLockModalOpen(false)}
+        onPreviewLockScreen={() => {
+          setIsSiteLockModalOpen(false);
+          onBackToPortfolio();
+        }}
+      />
 
       {/* Confirmation Dialog Modal */}
       <AdminConfirmDialog

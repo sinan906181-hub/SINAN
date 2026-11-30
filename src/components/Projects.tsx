@@ -1,6 +1,6 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import { ArrowUpRight } from 'lucide-react';
-import { PROJECTS_DATA } from '../data/portfolioData';
+import { getProjects, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
 import { Project } from '../types';
 import { soundManager } from '../utils/audio';
 
@@ -9,6 +9,15 @@ interface ProjectsProps {
 }
 
 export const Projects: React.FC<ProjectsProps> = ({ onSelectProject }) => {
+  const [projectsList, setProjectsList] = useState<Project[]>(() => getProjects() as unknown as Project[]);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setProjectsList(getProjects() as unknown as Project[]);
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+  }, []);
   return (
     <section
       id="projects"
@@ -32,13 +41,13 @@ export const Projects: React.FC<ProjectsProps> = ({ onSelectProject }) => {
           </div>
 
           <div className="font-mono-code text-xs text-white/50 tracking-wider">
-            FEATURED PRODUCTIONS ({PROJECTS_DATA.length})
+            FEATURED PRODUCTIONS ({projectsList.length})
           </div>
         </div>
 
         {/* Large Project Previews Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-10 lg:gap-14">
-          {PROJECTS_DATA.map((project, index) => {
+          {projectsList.map((project, index) => {
             const formattedIndex = String(index + 1).padStart(2, '0');
 
             return (

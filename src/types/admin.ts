@@ -1,4 +1,146 @@
-export type AdminTab = 'dashboard' | 'messages' | 'overview' | 'activity' | 'notifications' | 'settings';
+export type AdminTab =
+  | 'dashboard'
+  | 'portfolio'
+  | 'services'
+  | 'about'
+  | 'skills'
+  | 'messages'
+  | 'settings'
+  | 'appearance'
+  | 'security'
+  | 'overview'
+  | 'activity'
+  | 'notifications';
+
+export interface AdminProjectItem {
+  id: string;
+  title: string;
+  tagline?: string;
+  description: string;
+  longDescription?: string;
+  category: 'Web' | 'AI' | 'Design' | 'Creative' | 'Mobile' | string;
+  tags: string[];
+  image: string;
+  gallery?: string[];
+  videoUrl?: string;
+  liveUrl?: string;
+  githubUrl?: string;
+  featured: boolean;
+  year?: string;
+  role?: string;
+  order: number;
+  metrics?: { label: string; value: string }[];
+  highlights?: string[];
+}
+
+export interface AdminServiceItem {
+  id: string;
+  num: string;
+  title: string;
+  subtitle: string;
+  description: string;
+  deliverables: string[];
+  image: string;
+  iconName: string;
+  order: number;
+  enabled: boolean;
+}
+
+export interface WhyAthifCard {
+  id: string;
+  title: string;
+  description: string;
+  iconName: string;
+  tag: string;
+}
+
+export interface AdminAboutData {
+  photoUrl: string;
+  hidePhoto: boolean;
+  headlineStatement: string;
+  bioParagraph1: string;
+  bioParagraph2: string;
+  bioParagraph3: string;
+  stats: { label: string; value: string }[];
+  whyTitle: string;
+  whyCards: WhyAthifCard[];
+}
+
+export interface AdminSkillItem {
+  id: string;
+  name: string;
+  category: 'Code' | 'Design' | 'Motion' | 'AI' | 'Backend' | 'Tools';
+  experience: string;
+  desc: string;
+  tag: string;
+  level: number; // 0 - 100
+  tools: string[];
+  iconName: string;
+  featured?: boolean;
+}
+
+export interface AvailabilityStatusItem {
+  id: string;
+  headerLabel: string;
+  badgeText: string;
+  badgeColor: 'lime' | 'amber' | 'rose' | 'sky';
+  locationText: string;
+  responseTimeText: string;
+  note?: string;
+}
+
+export interface AvailabilityStatusConfig {
+  activeStatusId: string;
+  statuses: AvailabilityStatusItem[];
+}
+
+export interface WorkUrlItem {
+  id: string;
+  url: string;
+  title: string;
+  description?: string;
+  image?: string;
+  enabled: boolean;
+  metadataFetched?: boolean;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface AdminWebsiteSettings {
+  websiteName: string;
+  logoText: string;
+  logoBadge: string;
+  faviconUrl: string;
+  heroFirstName: string;
+  heroLastName: string;
+  heroRoles: string[];
+  heroTagline: string;
+  email: string;
+  phone: string;
+  location: string;
+  seoTitle: string;
+  metaDescription: string;
+  socialLinks: {
+    youtube: string;
+    github: string;
+    instagram: string;
+    pinterest: string;
+    linkedin: string;
+    whatsapp: string;
+    x?: string;
+  };
+  availabilityStatus?: AvailabilityStatusConfig;
+}
+
+export interface AdminAppearanceSettings {
+  theme: 'dark' | 'light' | 'auto';
+  accentColor: string; // e.g. #a3e635
+  accentName: string; // e.g. 'Neon Lime'
+  backgroundStyle: 'mesh' | 'void' | 'grid' | 'stars';
+  animationSpeed: 'normal' | 'fast' | 'reduced';
+  enableCustomCursor: boolean;
+  typography: 'modern' | 'high-fashion' | 'mono';
+}
 
 export interface ChatTurn {
   id: string;

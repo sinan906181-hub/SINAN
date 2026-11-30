@@ -13,6 +13,12 @@ import {
   Globe,
   ExternalLink,
   Mail,
+  FolderKanban,
+  Layers,
+  User,
+  Wrench,
+  Palette,
+  Lock,
 } from 'lucide-react';
 import { AdminTab, AdminUser } from '../../types/admin';
 import { soundManager } from '../../utils/audio';
@@ -48,15 +54,51 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       badge: null,
     },
     {
+      id: 'portfolio' as AdminTab,
+      label: 'Portfolio Projects',
+      icon: FolderKanban,
+      badge: null,
+    },
+    {
+      id: 'services' as AdminTab,
+      label: 'Services',
+      icon: Layers,
+      badge: null,
+    },
+    {
+      id: 'about' as AdminTab,
+      label: 'About & Value',
+      icon: User,
+      badge: null,
+    },
+    {
+      id: 'skills' as AdminTab,
+      label: 'Skills Matrix',
+      icon: Wrench,
+      badge: null,
+    },
+    {
       id: 'messages' as AdminTab,
       label: 'Inquiries & Messages',
       icon: Mail,
       badge: unreadInquiriesCount > 0 ? `${unreadInquiriesCount} new` : null,
     },
     {
-      id: 'overview' as AdminTab,
-      label: 'Overview',
-      icon: BarChart3,
+      id: 'settings' as AdminTab,
+      label: 'Website Settings',
+      icon: Globe,
+      badge: null,
+    },
+    {
+      id: 'appearance' as AdminTab,
+      label: 'Appearance & Theme',
+      icon: Palette,
+      badge: null,
+    },
+    {
+      id: 'security' as AdminTab,
+      label: 'Admin Security',
+      icon: Lock,
       badge: null,
     },
     {
@@ -70,12 +112,6 @@ export const AdminSidebar: React.FC<AdminSidebarProps> = ({
       label: 'Notifications',
       icon: Bell,
       badge: unreadCount > 0 ? unreadCount : null,
-    },
-    {
-      id: 'settings' as AdminTab,
-      label: 'Settings',
-      icon: Settings,
-      badge: null,
     },
   ];
 

@@ -1,47 +1,76 @@
 import React, { useState, useEffect, useRef } from 'react';
-import { motion, useMotionValue, useSpring, useTransform } from 'motion/react';
+import { motion, useMotionValue, useSpring, useTransform, useScroll, useMotionTemplate } from 'motion/react';
 import { ArrowRight, Sparkles, Code2 } from 'lucide-react';
 import { soundManager } from '../utils/audio';
 import { usePhotoVisibility } from '../utils/usePhotoVisibility';
 import sinanPortraitImage from '../assets/images/regenerated_image_1789091925380.png';
+import { getWebsiteSettings, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
+import { useIsMobileMotion } from '../utils/useIsMobileMotion';
 
 interface HeroProps {
+  revealReady?: boolean;
   onExploreWork: () => void;
   onConnect: () => void;
 }
 
-export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
+export const Hero: React.FC<HeroProps> = ({ revealReady = true, onExploreWork, onConnect }) => {
   const containerRef = useRef<HTMLDivElement>(null);
   const imageCardRef = useRef<HTMLDivElement>(null);
   const { hidePhoto } = usePhotoVisibility();
+  const { isMobile, prefersReducedMotion } = useIsMobileMotion();
+  const [websiteSettings, setWebsiteSettings] = useState(getWebsiteSettings);
 
-  // Mouse position coordinates for typography parallax and 3D card tilt
+  const { scrollYProgress } = useScroll({
+    target: containerRef,
+    offset: ['start start', 'end start'],
+  });
+
+  const scrollTextY = useTransform(scrollYProgress, [0, 1], [0, isMobile || prefersReducedMotion ? 0 : 64]);
+  const scrollCardY = useTransform(scrollYProgress, [0, 1], [0, isMobile || prefersReducedMotion ? 0 : -48]);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setWebsiteSettings(getWebsiteSettings());
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+  }, []);
+
+  // Mouse position coordinates for typography parallax, background light, and 3D card tilt
   const mouseX = useMotionValue(0);
   const mouseY = useMotionValue(0);
+  const bgPercentX = useMotionValue(50);
+  const bgPercentY = useMotionValue(42);
 
   // Springs for silky smooth lag / parallax
-  const smoothMouseX = useSpring(mouseX, { damping: 25, stiffness: 120 });
-  const smoothMouseY = useSpring(mouseY, { damping: 25, stiffness: 120 });
+  const smoothMouseX = useSpring(mouseX, { damping: 28, stiffness: 120 });
+  const smoothMouseY = useSpring(mouseY, { damping: 28, stiffness: 120 });
+  const smoothBgX = useSpring(bgPercentX, { damping: 40, stiffness: 60 });
+  const smoothBgY = useSpring(bgPercentY, { damping: 40, stiffness: 60 });
+  const cursorAmbientGradient = useMotionTemplate`radial-gradient(620px circle at ${smoothBgX}% ${smoothBgY}%, rgba(163, 230, 53, 0.13), transparent 68%)`;
 
-  // Parallax offsets for typography
-  const textParallaxX = useTransform(smoothMouseX, [-400, 400], [-12, 12]);
-  const textParallaxY = useTransform(smoothMouseY, [-400, 400], [-8, 8]);
-  const sinanParallaxX = useTransform(smoothMouseX, [-400, 400], [-18, 18]);
-  const sinanParallaxY = useTransform(smoothMouseY, [-400, 400], [-12, 12]);
+  // Multi-speed depth parallax offsets
+  const textParallaxX = useTransform(smoothMouseX, [-450, 450], [-10, 10]);
+  const textParallaxY = useTransform(smoothMouseY, [-450, 450], [-7, 7]);
+  const sinanParallaxX = useTransform(smoothMouseX, [-450, 450], [-18, 18]);
+  const sinanParallaxY = useTransform(smoothMouseY, [-450, 450], [-12, 12]);
+  const cardOffsetX = useTransform(smoothMouseX, [-450, 450], isMobile ? [0, 0] : [14, -14]);
+  const cardOffsetY = useTransform(smoothMouseY, [-450, 450], isMobile ? [0, 0] : [10, -10]);
 
-  // 3D card tilt values
-  const cardRotateX = useTransform(smoothMouseY, [-300, 300], [10, -10]);
-  const cardRotateY = useTransform(smoothMouseX, [-300, 300], [-10, 10]);
-  const cardGlowOpacity = useTransform(smoothMouseX, [-300, 300], [0.3, 0.8]);
+  // 3D card tilt values (disabled on mobile)
+  const cardRotateX = useTransform(smoothMouseY, [-320, 320], isMobile ? [0, 0] : [7, -7]);
+  const cardRotateY = useTransform(smoothMouseX, [-320, 320], isMobile ? [0, 0] : [-7, 7]);
 
   // Dynamic Typewriter state
-  const roles = [
-    'Creative Developer',
-    'UI/UX Designer',
-    'Full-Stack Engineer',
-    'Video Editor & Creator',
-    'AI Systems Builder',
-  ];
+  const roles = websiteSettings.heroRoles && websiteSettings.heroRoles.length > 0
+    ? websiteSettings.heroRoles
+    : [
+        'Creative Developer',
+        'UI/UX Designer',
+        'Full-Stack Engineer',
+        'Video Editor & Creator',
+        'AI Systems Builder',
+      ];
   const [roleIndex, setRoleIndex] = useState(0);
   const [currentText, setCurrentText] = useState('');
   const [isDeleting, setIsDeleting] = useState(false);
@@ -69,23 +98,27 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
     return () => clearTimeout(timer);
   }, [currentText, isDeleting, roleIndex, typingSpeed, roles]);
 
-  // Handle hero mouse move for parallax
+  // Handle hero mouse move for parallax & cursor-following background light (Desktop only)
   const handleMouseMove = (e: React.MouseEvent) => {
-    if (!containerRef.current) return;
+    if (isMobile || prefersReducedMotion || !containerRef.current) return;
     const rect = containerRef.current.getBoundingClientRect();
     const centerX = rect.left + rect.width / 2;
     const centerY = rect.top + rect.height / 2;
     mouseX.set(e.clientX - centerX);
     mouseY.set(e.clientY - centerY);
+    bgPercentX.set(((e.clientX - rect.left) / rect.width) * 100);
+    bgPercentY.set(((e.clientY - rect.top) / rect.height) * 100);
   };
 
   const handleMouseLeave = () => {
     mouseX.set(0);
     mouseY.set(0);
+    bgPercentX.set(50);
+    bgPercentY.set(42);
   };
 
-  const firstWord = 'MUHAMMED';
-  const secondWord = 'SINAN';
+  const firstWord = websiteSettings.heroFirstName || 'MUHAMMED';
+  const secondWord = websiteSettings.heroLastName || 'SINAN';
 
   return (
     <section
@@ -95,16 +128,58 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
       onMouseLeave={handleMouseLeave}
       className="relative min-h-screen flex flex-col justify-between pt-24 sm:pt-28 pb-8 sm:pb-10 px-4 sm:px-6 lg:px-12 bg-[#050507] text-white select-none overflow-hidden"
     >
-      {/* Background Subtle Ambient Glow & Noise */}
-      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(163,230,53,0.06)_0%,rgba(5,5,7,0.85)_60%,#050507_100%)] pointer-events-none -z-10" />
-      <div className="absolute top-1/3 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[700px] h-[500px] bg-[#a3e635]/5 rounded-full blur-[160px] pointer-events-none -z-10" />
+      {/* Background Subtle Ambient Glow, Cursor-Following Light, Slow Drift & Noise */}
+      <div className="absolute inset-0 bg-[radial-gradient(ellipse_80%_60%_at_50%_40%,rgba(163,230,53,0.08)_0%,rgba(5,5,7,0.85)_60%,#050507_100%)] pointer-events-none -z-10" />
+      {!isMobile && !prefersReducedMotion && (
+        <motion.div
+          aria-hidden="true"
+          className="absolute inset-0 pointer-events-none -z-10"
+          style={{ background: cursorAmbientGradient }}
+        />
+      )}
+      <div className="absolute inset-0 bg-noise opacity-50 pointer-events-none -z-10" />
+      <div className="absolute top-1/3 left-1/2 w-[720px] h-[520px] bg-[#a3e635]/10 rounded-full blur-[160px] pointer-events-none -z-10 animate-ambient-drift" />
+
+      {/* Ultra-subtle floating micro-particles (Desktop Only) */}
+      {!isMobile && !prefersReducedMotion && (
+        <div aria-hidden="true" className="absolute inset-0 pointer-events-none overflow-hidden -z-10">
+          {[
+            { top: '22%', left: '14%', dur: 8, delay: 0 },
+            { top: '68%', left: '18%', dur: 10, delay: 1.2 },
+            { top: '30%', left: '48%', dur: 9, delay: 0.6 },
+            { top: '76%', left: '54%', dur: 11, delay: 1.8 },
+            { top: '18%', left: '84%', dur: 8.5, delay: 0.3 },
+            { top: '62%', left: '88%', dur: 10.5, delay: 1.5 },
+          ].map((pt, i) => (
+            <motion.span
+              key={`hero-particle-${i}`}
+              style={{ top: pt.top, left: pt.left }}
+              animate={{
+                y: [-10, 10, -10],
+                opacity: [0.22, 0.65, 0.22],
+              }}
+              transition={{
+                duration: pt.dur,
+                delay: pt.delay,
+                repeat: Infinity,
+                ease: 'easeInOut',
+              }}
+              className="absolute w-1.5 h-1.5 rounded-full bg-[#a3e635] shadow-[0_0_10px_#a3e635]"
+            />
+          ))}
+        </div>
+      )}
 
       {/* Step 2 Entrance: Tagline (CRAFTING DIGITAL EXPERIENCES — SINCE 2024) */}
       <div className="max-w-7xl mx-auto w-full pt-1">
         <motion.div
-          initial={{ opacity: 0, y: -10 }}
-          animate={{ opacity: 1, y: 0 }}
-          transition={{ duration: 0.8, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
+          initial={{ opacity: 0, y: -12, filter: 'blur(6px)' }}
+          animate={
+            revealReady
+              ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+              : { opacity: 0, y: -12, filter: 'blur(6px)' }
+          }
+          transition={{ duration: 0.65, delay: 0.04, ease: [0.22, 1, 0.36, 1] }}
           className="flex items-center justify-between"
         >
           <div className="flex items-center gap-2 font-mono-code text-[11px] sm:text-xs text-white/50 tracking-[0.25em] uppercase">
@@ -124,75 +199,106 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
       <div className="max-w-7xl mx-auto w-full my-auto py-4 sm:py-6">
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 lg:gap-10 items-center">
           {/* Left Column: Big Interactive Typography (MUHAMMED / SINAN) */}
-          <div className="lg:col-span-7 flex flex-col justify-center">
+          <motion.div
+            style={{ y: scrollTextY }}
+            className="relative lg:col-span-7 flex flex-col justify-center will-change-transform"
+          >
+            {/* Soft Neon Aura Behind Headline Typography */}
+            <div
+              aria-hidden="true"
+              className="pointer-events-none absolute -left-8 top-1/2 -translate-y-1/2 w-[85%] h-48 bg-[#a3e635]/10 rounded-full blur-[95px] -z-10"
+            />
+
             {/* Semantic H1 for Search Engine Discoverability */}
             <h1 className="sr-only">
               Hafiz Muhammed Sinan K | Portfolio &amp; Sinan Creative — Creative Developer, UI/UX Designer &amp; Video Editor in Kerala, India
             </h1>
 
-            {/* Interactive "MUHAMMED" line */}
+            {/* Interactive "MUHAMMED" line with blur-to-sharp + clip reveal */}
             <motion.div
-              style={{ x: textParallaxX, y: textParallaxY }}
+              style={{ x: isMobile ? 0 : textParallaxX, y: isMobile ? 0 : textParallaxY }}
               className="relative overflow-visible"
             >
-              <motion.div
-                initial={{ clipPath: 'inset(0 100% 0 0)', opacity: 0 }}
-                animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
-                transition={{ duration: 0.9, delay: 0.4, ease: [0.25, 1, 0.5, 1] }}
-                className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] font-black uppercase text-[#a3e635] tracking-tight leading-[0.9] flex flex-wrap drop-shadow-[0_0_25px_rgba(163,230,53,0.2)]"
-              >
+              <div className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] font-black uppercase text-[#a3e635] tracking-tight leading-[0.9] flex flex-wrap drop-shadow-[0_0_28px_rgba(163,230,53,0.28)]">
                 {firstWord.split('').map((char, index) => (
                   <motion.span
                     key={`muh-${index}`}
-                    whileHover={{
-                      y: -6,
-                      scale: 1.03,
-                      color: '#d4f83a',
-                      textShadow: '0 0 25px rgba(212,248,58,0.7)',
+                    initial={{ opacity: 0, y: 26, filter: 'blur(8px)' }}
+                    animate={
+                      revealReady
+                        ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+                        : { opacity: 0, y: 26, filter: 'blur(8px)' }
+                    }
+                    transition={{
+                      duration: 0.62,
+                      delay: 0.08 + index * 0.032,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 15 }}
-                    className="inline-block cursor-default transition-colors"
+                    whileHover={
+                      isMobile
+                        ? undefined
+                        : {
+                            y: -5,
+                            scale: 1.03,
+                            color: '#d4f83a',
+                            textShadow: '0 0 25px rgba(212,248,58,0.7)',
+                          }
+                    }
+                    className="inline-block cursor-default will-change-transform"
                   >
                     {char}
                   </motion.span>
                 ))}
-              </motion.div>
+              </div>
             </motion.div>
 
-            {/* Interactive "SINAN" line (with slight delay reveal) */}
+            {/* Interactive "SINAN" line with depth parallax + blur-to-sharp */}
             <motion.div
-              style={{ x: sinanParallaxX, y: sinanParallaxY }}
+              style={{ x: isMobile ? 0 : sinanParallaxX, y: isMobile ? 0 : sinanParallaxY }}
               className="relative overflow-visible mt-0.5 sm:mt-1"
             >
-              <motion.div
-                initial={{ clipPath: 'inset(0 100% 0 0)', opacity: 0 }}
-                animate={{ clipPath: 'inset(0 0% 0 0)', opacity: 1 }}
-                transition={{ duration: 0.9, delay: 0.6, ease: [0.25, 1, 0.5, 1] }}
-                className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] font-black uppercase text-[#a3e635] tracking-tight leading-[0.9] flex flex-wrap drop-shadow-[0_0_25px_rgba(163,230,53,0.2)]"
-              >
+              <div className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl xl:text-[5.5rem] font-black uppercase text-[#a3e635] tracking-tight leading-[0.9] flex flex-wrap drop-shadow-[0_0_30px_rgba(163,230,53,0.32)]">
                 {secondWord.split('').map((char, index) => (
                   <motion.span
                     key={`sin-${index}`}
-                    whileHover={{
-                      y: -6,
-                      scale: 1.03,
-                      color: '#d4f83a',
-                      textShadow: '0 0 25px rgba(212,248,58,0.7)',
+                    initial={{ opacity: 0, y: 26, filter: 'blur(8px)' }}
+                    animate={
+                      revealReady
+                        ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+                        : { opacity: 0, y: 26, filter: 'blur(8px)' }
+                    }
+                    transition={{
+                      duration: 0.62,
+                      delay: 0.24 + index * 0.036,
+                      ease: [0.22, 1, 0.36, 1],
                     }}
-                    transition={{ type: 'spring', stiffness: 450, damping: 15 }}
-                    className="inline-block cursor-default transition-colors"
+                    whileHover={
+                      isMobile
+                        ? undefined
+                        : {
+                            y: -5,
+                            scale: 1.03,
+                            color: '#d4f83a',
+                            textShadow: '0 0 25px rgba(212,248,58,0.7)',
+                          }
+                    }
+                    className="inline-block cursor-default will-change-transform"
                   >
                     {char}
                   </motion.span>
                 ))}
-              </motion.div>
+              </div>
             </motion.div>
 
             {/* Step 7 Entrance: Subtitle and Dynamic Typewriter */}
             <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.8, delay: 0.8, ease: [0.22, 1, 0.36, 1] }}
+              initial={{ opacity: 0, y: 18, filter: 'blur(6px)' }}
+              animate={
+                revealReady
+                  ? { opacity: 1, y: 0, filter: 'blur(0px)' }
+                  : { opacity: 0, y: 18, filter: 'blur(6px)' }
+              }
+              transition={{ duration: 0.7, delay: 0.38, ease: [0.22, 1, 0.36, 1] }}
               className="mt-4 sm:mt-5 flex flex-col gap-2.5"
             >
               <div className="flex items-center gap-2.5 text-xs sm:text-sm md:text-base font-mono-code text-white/90">
@@ -208,19 +314,27 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
                 </span>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
 
-          {/* Right Column: Interactive Profile Portrait with 3D Tilt, Glow, and SVG Border Draw */}
-          <div className="lg:col-span-5 flex justify-center lg:justify-end">
+          {/* Right Column: Interactive Profile Portrait with 3D Tilt, Mouse Depth, Scroll Parallax & Clip Reveal */}
+          <motion.div
+            style={{ y: scrollCardY, x: cardOffsetX }}
+            className="lg:col-span-5 flex justify-center lg:justify-end will-change-transform"
+          >
             <motion.div
               ref={imageCardRef}
-              initial={{ opacity: 0, scale: 1.08 }}
-              animate={{ opacity: 1, scale: 1 }}
-              transition={{ duration: 1.1, delay: 0.5, ease: [0.16, 1, 0.3, 1] }}
+              initial={{ opacity: 0, scale: 0.94, filter: 'blur(8px)', clipPath: 'inset(0 0 22% 0 round 24px)' }}
+              animate={
+                revealReady
+                  ? { opacity: 1, scale: 1, filter: 'blur(0px)', clipPath: 'inset(0 0 0% 0 round 24px)' }
+                  : { opacity: 0, scale: 0.94, filter: 'blur(8px)', clipPath: 'inset(0 0 22% 0 round 24px)' }
+              }
+              transition={{ duration: 0.85, delay: 0.2, ease: [0.22, 1, 0.36, 1] }}
               style={{
                 perspective: 1000,
                 rotateX: cardRotateX,
                 rotateY: cardRotateY,
+                y: cardOffsetY,
               }}
               className="relative w-full max-w-[280px] sm:max-w-[320px] md:max-w-[340px] aspect-[4/5] rounded-3xl group cursor-pointer"
               data-cursor="image"
@@ -244,8 +358,8 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
                   stroke="#a3e635"
                   strokeWidth="1.5"
                   initial={{ pathLength: 0, opacity: 0 }}
-                  animate={{ pathLength: 1, opacity: 0.8 }}
-                  transition={{ duration: 1.4, delay: 0.6, ease: 'easeInOut' }}
+                  animate={revealReady ? { pathLength: 1, opacity: 0.8 } : { pathLength: 0, opacity: 0 }}
+                  transition={{ duration: 1.3, delay: 0.35, ease: 'easeInOut' }}
                   className="group-hover:stroke-[#d4f83a] group-hover:stroke-[2] transition-all"
                 />
               </svg>
@@ -329,15 +443,15 @@ export const Hero: React.FC<HeroProps> = ({ onExploreWork, onConnect }) => {
                 </div>
               </div>
             </motion.div>
-          </div>
+          </motion.div>
         </div>
       </div>
 
       {/* Step 8 Entrance: Bottom Navigation Bar (Exact specification) */}
       <motion.div
         initial={{ opacity: 0, y: 15 }}
-        animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.8, delay: 0.95, ease: [0.22, 1, 0.36, 1] }}
+        animate={revealReady ? { opacity: 1, y: 0 } : { opacity: 0, y: 15 }}
+        transition={{ duration: 0.75, delay: 0.6, ease: [0.22, 1, 0.36, 1] }}
         className="max-w-7xl mx-auto w-full pt-4 border-t border-white/[0.08] flex items-center justify-between text-xs font-mono-code text-white/50"
       >
         {/* Left Sub-Nav Anchor: #02 — ABOUT */}

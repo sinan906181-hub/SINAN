@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 import {
   ArrowUp,
   Github,
@@ -11,12 +12,24 @@ import {
 } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
+import { getWebsiteSettings, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
+import { Magnetic } from './Magnetic';
 
 interface FooterProps {
   onOpenAdmin?: () => void;
 }
 
 export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
+  const [settings, setSettings] = React.useState(getWebsiteSettings);
+
+  React.useEffect(() => {
+    const handleUpdate = () => {
+      setSettings(getWebsiteSettings());
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+  }, []);
+
   const scrollToTop = () => {
     soundManager.playClick();
     window.scrollTo({ top: 0, behavior: 'smooth' });
@@ -31,7 +44,13 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
   ];
 
   return (
-    <footer className="border-t border-white/10 bg-[#050507] text-white/60 text-xs py-16 px-4 sm:px-6 lg:px-12 select-none">
+    <motion.footer
+      initial={{ opacity: 0, y: 18 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+      className="border-t border-white/10 bg-[#050507] text-white/60 text-xs py-16 px-4 sm:px-6 lg:px-12 select-none"
+    >
       <div className="max-w-7xl mx-auto space-y-12">
         {/* Top Tier */}
         <div className="flex flex-col md:flex-row items-start md:items-center justify-between gap-8">
@@ -72,7 +91,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
           {/* Social Links */}
           <div className="flex items-center flex-wrap gap-2.5">
             <a
-              href={PERSONAL_INFO.socialLinks.youtube}
+              href={settings.socialLinks?.youtube || PERSONAL_INFO.socialLinks.youtube}
               target="_blank"
               rel="noreferrer"
               className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-white/70 hover:text-red-400 border border-white/10 hover:border-red-400/40 transition-all"
@@ -83,7 +102,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
             </a>
 
             <a
-              href={PERSONAL_INFO.socialLinks.github}
+              href={settings.socialLinks?.github || 'https://github.com/sinan906181-hub'}
               target="_blank"
               rel="noreferrer"
               className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-white/70 hover:text-[#a3e635] border border-white/10 hover:border-[#a3e635]/40 transition-all"
@@ -94,7 +113,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
             </a>
 
             <a
-              href={PERSONAL_INFO.socialLinks.instagram}
+              href={settings.socialLinks?.instagram || PERSONAL_INFO.socialLinks.instagram}
               target="_blank"
               rel="noreferrer"
               className="p-3 rounded-xl bg-white/[0.03] hover:bg-white/[0.08] text-white/70 hover:text-pink-400 border border-white/10 hover:border-pink-400/40 transition-all"
@@ -129,14 +148,16 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
             </a>
 
             {/* Back to top */}
-            <button
-              onClick={scrollToTop}
-              className="p-3 rounded-xl bg-[#a3e635]/10 hover:bg-[#a3e635] text-[#a3e635] hover:text-black border border-[#a3e635]/30 ml-2 transition-all cursor-pointer shadow-lg shadow-[#a3e635]/10"
-              title="Back to Top"
-              aria-label="Scroll back to top"
-            >
-              <ArrowUp className="w-4 h-4" />
-            </button>
+            <Magnetic strength={0.18} className="inline-block ml-2">
+              <button
+                onClick={scrollToTop}
+                className="p-3 rounded-xl bg-[#a3e635]/10 hover:bg-[#a3e635] text-[#a3e635] hover:text-black border border-[#a3e635]/30 transition-all cursor-pointer shadow-lg shadow-[#a3e635]/10"
+                title="Back to Top"
+                aria-label="Scroll back to top"
+              >
+                <ArrowUp className="w-4 h-4" />
+              </button>
+            </Magnetic>
           </div>
         </div>
 
@@ -147,7 +168,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
               <a
                 key={link.href}
                 href={link.href}
-                className="hover:text-[#a3e635] transition-colors font-mono-code text-xs text-white/60 uppercase"
+                className="relative hover:text-[#a3e635] transition-colors font-mono-code text-xs text-white/60 uppercase after:content-[''] after:absolute after:left-0 after:-bottom-1 after:w-full after:h-[1.5px] after:bg-[#a3e635] after:scale-x-0 hover:after:scale-x-100 after:origin-left after:transition-transform after:duration-200"
               >
                 {link.label}
               </a>
@@ -168,6 +189,6 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
           </div>
         </div>
       </div>
-    </footer>
+    </motion.footer>
   );
 };

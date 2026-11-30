@@ -5,6 +5,8 @@ import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
 import nodemailer from 'nodemailer';
+import dns from 'node:dns/promises';
+import net from 'node:net';
 
 dotenv.config();
 
@@ -165,6 +167,236 @@ async function startServer() {
   // Health check endpoint
   app.get('/api/health', (_req, res) => {
     res.json({ status: 'ok', service: 'Sinan Portfolio AI Auto-Reply & Email Dispatch' });
+  });
+
+  // SSRF-Hardened Work URL Metadata Retrieval Helpers & Endpoint
+  const isBlockedIp = (ip: string): boolean => {
+    let normalized = ip.trim().replace(/^\[|\]$/g, '').toLowerCase();
+    if (normalized.startsWith('::ffff:')) {
+      normalized = normalized.slice(7);
+    }
+    const ipType = net.isIP(normalized);
+    if (ipType === 4) {
+      const parts = normalized.split('.').map(Number);
+      if (parts.length !== 4 || parts.some((n) => Number.isNaN(n))) return true;
+      const [a, b] = parts;
+      if (a === 0 || a === 10 || a === 127) return true;
+      if (a === 169 && b === 254) return true;
+      if (a === 172 && b >= 16 && b <= 31) return true;
+      if (a === 192 && b === 168) return true;
+      if (a === 100 && b >= 64 && b <= 127) return true;
+      if (a >= 224) return true;
+      return false;
+    }
+    if (ipType === 6) {
+      if (normalized === '::1' || normalized === '::') return true;
+      if (
+        normalized.startsWith('fe80:') ||
+        normalized.startsWith('fc') ||
+        normalized.startsWith('fd') ||
+        normalized.startsWith('ff')
+      ) {
+        return true;
+      }
+      return false;
+    }
+    return true;
+  };
+
+  const validatePublicHttpUrl = async (rawUrl: string): Promise<URL> => {
+    if (!rawUrl || typeof rawUrl !== 'string' || rawUrl.length > 2048) {
+      throw new Error('Invalid URL length');
+    }
+    const parsed = new URL(rawUrl.trim());
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') {
+      throw new Error('Only HTTP and HTTPS protocols are permitted');
+    }
+    if (parsed.username || parsed.password) {
+      throw new Error('URL credentials are not allowed');
+    }
+    const rawHost = parsed.hostname.toLowerCase();
+    const cleanHost = rawHost.replace(/^\[|\]$/g, '');
+    if (
+      !cleanHost ||
+      cleanHost === 'localhost' ||
+      cleanHost.endsWith('.localhost') ||
+      cleanHost.endsWith('.local') ||
+      cleanHost.endsWith('.internal')
+    ) {
+      throw new Error('Local or internal hosts are not allowed');
+    }
+    if (net.isIP(cleanHost)) {
+      if (isBlockedIp(cleanHost)) throw new Error('Private or reserved IP is not allowed');
+      return parsed;
+    }
+    const records = await dns.lookup(cleanHost, { all: true });
+    if (!records || records.length === 0) {
+      throw new Error('Could not resolve host');
+    }
+    for (const rec of records) {
+      if (isBlockedIp(rec.address)) {
+        throw new Error('Resolved host points to a restricted IP range');
+      }
+    }
+    return parsed;
+  };
+
+  const decodeHtmlEntities = (str: string): string =>
+    str
+      .replace(/&amp;/gi, '&')
+      .replace(/&quot;/gi, '"')
+      .replace(/&#39;|&apos;/gi, "'")
+      .replace(/&lt;/gi, '<')
+      .replace(/&gt;/gi, '>')
+      .replace(/\s+/g, ' ')
+      .trim();
+
+  const extractMetaTag = (html: string, keys: string[]): string => {
+    for (const key of keys) {
+      const escaped = key.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+      const patterns = [
+        new RegExp(`<meta[^>]+(?:property|name)=["']${escaped}["'][^>]+content=["']([^"']+)["']`, 'i'),
+        new RegExp(`<meta[^>]+content=["']([^"']+)["'][^>]+(?:property|name)=["']${escaped}["']`, 'i'),
+      ];
+      for (const re of patterns) {
+        const match = html.match(re);
+        if (match && match[1]) {
+          return decodeHtmlEntities(match[1]);
+        }
+      }
+    }
+    return '';
+  };
+
+  app.post('/api/work-metadata', async (req, res) => {
+    const rawUrl = typeof req.body?.url === 'string' ? req.body.url.trim() : '';
+    let initialParsed: URL;
+    try {
+      initialParsed = await validatePublicHttpUrl(rawUrl);
+    } catch (err: any) {
+      res.status(400).json({
+        error: err?.message || 'Please enter a valid public http:// or https:// URL',
+      });
+      return;
+    }
+
+    const fallbackTitle = initialParsed.hostname.replace(/^www\./i, '');
+
+    try {
+      let currentUrl = initialParsed;
+      let response: Response | null = null;
+
+      for (let hop = 0; hop < 3; hop++) {
+        await validatePublicHttpUrl(currentUrl.toString());
+        const resp = await fetch(currentUrl.toString(), {
+          method: 'GET',
+          redirect: 'manual',
+          signal: AbortSignal.timeout(4500),
+          headers: {
+            'User-Agent': 'Mozilla/5.0 (compatible; PortfolioPreviewBot/1.0)',
+            Accept: 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8',
+          },
+        });
+
+        if (resp.status >= 300 && resp.status < 400) {
+          const location = resp.headers.get('location');
+          await resp.body?.cancel().catch(() => {});
+          if (!location) break;
+          const nextUrl = new URL(location, currentUrl);
+          currentUrl = await validatePublicHttpUrl(nextUrl.toString());
+          continue;
+        }
+        response = resp;
+        break;
+      }
+
+      if (!response || !response.ok) {
+        res.json({
+          ok: false,
+          fallback: true,
+          title: fallbackTitle,
+          description: '',
+          image: '',
+          url: initialParsed.toString(),
+        });
+        return;
+      }
+
+      const contentType = response.headers.get('content-type') || '';
+      if (!contentType.toLowerCase().includes('text/html')) {
+        res.json({
+          ok: false,
+          fallback: true,
+          title: fallbackTitle,
+          description: '',
+          image: '',
+          url: initialParsed.toString(),
+        });
+        return;
+      }
+
+      // Read up to 256 KB to keep memory bounded
+      const reader = response.body?.getReader();
+      let html = '';
+      if (reader) {
+        const decoder = new TextDecoder('utf-8', { fatal: false });
+        let bytesRead = 0;
+        const MAX_BYTES = 262144;
+        while (bytesRead < MAX_BYTES) {
+          const { done, value } = await reader.read();
+          if (done || !value) break;
+          bytesRead += value.byteLength;
+          html += decoder.decode(value, { stream: true });
+        }
+        try {
+          await reader.cancel();
+        } catch {}
+      }
+
+      const ogTitle = extractMetaTag(html, ['og:title', 'twitter:title']);
+      const htmlTitleMatch = html.match(/<title[^>]*>([\s\S]*?)<\/title>/i);
+      const rawTitle = ogTitle || (htmlTitleMatch ? decodeHtmlEntities(htmlTitleMatch[1]) : '');
+      const title = (rawTitle || fallbackTitle).slice(0, 120);
+
+      const rawDesc = extractMetaTag(html, ['og:description', 'twitter:description', 'description']);
+      const description = rawDesc.slice(0, 260);
+
+      let image = '';
+      const rawImage = extractMetaTag(html, ['og:image', 'twitter:image', 'twitter:image:src']);
+      if (rawImage) {
+        try {
+          const resolvedImg = new URL(rawImage, currentUrl);
+          if (
+            (resolvedImg.protocol === 'http:' || resolvedImg.protocol === 'https:') &&
+            !resolvedImg.username &&
+            !resolvedImg.password
+          ) {
+            await validatePublicHttpUrl(resolvedImg.toString());
+            image = resolvedImg.toString();
+          }
+        } catch {
+          image = '';
+        }
+      }
+
+      res.json({
+        ok: true,
+        fallback: false,
+        title,
+        description,
+        image,
+        url: initialParsed.toString(),
+      });
+    } catch {
+      res.json({
+        ok: false,
+        fallback: true,
+        title: fallbackTitle,
+        description: '',
+        image: '',
+        url: initialParsed.toString(),
+      });
+    }
   });
 
   // Explicit Technical SEO Endpoints

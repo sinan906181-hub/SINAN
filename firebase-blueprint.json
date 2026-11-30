@@ -84,6 +84,13 @@
         "hideProfilePhoto": { "type": "boolean", "required": false },
         "updatedAt": { "type": "string", "required": false }
       }
+    },
+    "PortfolioSettings": {
+      "collection": "settings",
+      "fields": {
+        "data": { "type": "object", "required": true },
+        "updatedAt": { "type": "string", "required": false }
+      }
     }
   }
 }

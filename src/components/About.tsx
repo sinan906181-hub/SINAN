@@ -1,8 +1,11 @@
-import React, { useRef } from 'react';
-import { motion, useInView, useScroll, useTransform } from 'motion/react';
-import { ArrowUpRight, ArrowRight, Sparkles, CheckCircle2 } from 'lucide-react';
+import React, { useRef, useState, useEffect } from 'react';
+import { motion, useInView } from 'motion/react';
+import { ArrowUpRight, ArrowRight, Sparkles, CheckCircle2, Zap, Cpu, MessageSquare, Shield, Award } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
+import { getAboutData, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
+import { AdminAboutData } from '../types/admin';
+import { Magnetic } from './Magnetic';
 
 interface AboutProps {
   onOpenResume: () => void;
@@ -11,18 +14,37 @@ interface AboutProps {
 
 export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
   const containerRef = useRef<HTMLDivElement>(null);
-  const isInView = useInView(containerRef, { once: false, amount: 0.25 });
+  const isInView = useInView(containerRef, { once: true, amount: 0.08 });
+  const [aboutData, setAboutData] = useState<AdminAboutData>(getAboutData);
+
+  useEffect(() => {
+    const handleUpdate = () => {
+      setAboutData(getAboutData());
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleUpdate);
+  }, []);
 
   // Word-by-word headline statement
-  const statement = 'I BUILD DIGITAL EXPERIENCES THAT PEOPLE REMEMBER.';
+  const statement = aboutData.headlineStatement || 'I BUILD DIGITAL EXPERIENCES THAT PEOPLE REMEMBER.';
   const words = statement.split(' ');
 
-  const creativeDisciplines = [
-    { name: 'UI / UX & Product Design', highlight: 'Figma • Wireframing • Design Systems' },
-    { name: 'Full-Stack Development', highlight: 'React 19 • Next.js • TypeScript • Tailwind' },
-    { name: 'Cinematic Video & Motion', highlight: 'DaVinci Resolve • Premiere • CapCut' },
-    { name: 'AI & Automation Solutions', highlight: 'Gemini Models • Workflow Integrations' },
-  ];
+  const renderWhyIcon = (iconName: string) => {
+    switch (iconName) {
+      case 'Zap':
+        return <Zap className="w-4 h-4 text-amber-400" />;
+      case 'Cpu':
+        return <Cpu className="w-4 h-4 text-sky-400" />;
+      case 'MessageSquare':
+        return <MessageSquare className="w-4 h-4 text-emerald-400" />;
+      case 'Shield':
+        return <Shield className="w-4 h-4 text-indigo-400" />;
+      case 'Award':
+        return <Award className="w-4 h-4 text-rose-400" />;
+      default:
+        return <Sparkles className="w-4 h-4 text-lime-400" />;
+    }
+  };
 
   return (
     <section
@@ -36,7 +58,13 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
 
       <div className="max-w-7xl mx-auto">
         {/* Top Header Tag & Full Profile Link */}
-        <div className="flex items-center justify-between border-b border-white/[0.08] pb-6 mb-12 sm:mb-16">
+        <motion.div
+          initial={{ opacity: 0, y: 22 }}
+          whileInView={{ opacity: 1, y: 0 }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+          className="flex items-center justify-between border-b border-white/[0.08] pb-6 mb-12 sm:mb-16"
+        >
           <div className="flex items-center gap-2.5 font-mono-code text-xs sm:text-sm text-white/50 tracking-wider">
             <span className="text-[#a3e635] font-bold">#02</span>
             <span>//</span>
@@ -55,9 +83,9 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
             <span>FULL DOSSIER</span>
             <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform text-[#a3e635]" />
           </button>
-        </div>
+        </motion.div>
 
-        {/* Section 07 Dramatic Statement: Word-by-Word Reveal */}
+        {/* Section 07 Dramatic Statement: Word-by-Word Blur-to-Sharp & Clip Reveal */}
         <div className="mb-16 sm:mb-24 max-w-5xl">
           <h2 className="font-display text-4xl sm:text-5xl md:text-6xl lg:text-7xl font-black uppercase tracking-tight leading-[1.05] text-white flex flex-wrap gap-x-3.5 sm:gap-x-5 gap-y-2">
             {words.map((word, index) => {
@@ -65,14 +93,18 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
               return (
                 <motion.span
                   key={`word-${index}`}
-                  initial={{ opacity: 0.15, y: 15 }}
-                  animate={isInView ? { opacity: 1, y: 0 } : { opacity: 0.15, y: 15 }}
+                  initial={{ opacity: 0, y: 20, filter: 'blur(7px)', clipPath: 'inset(0 0 24% 0)' }}
+                  animate={
+                    isInView
+                      ? { opacity: 1, y: 0, filter: 'blur(0px)', clipPath: 'inset(0 0 0% 0)' }
+                      : { opacity: 0, y: 20, filter: 'blur(7px)', clipPath: 'inset(0 0 24% 0)' }
+                  }
                   transition={{
-                    duration: 0.6,
-                    delay: index * 0.08,
+                    duration: 0.65,
+                    delay: index * 0.075,
                     ease: [0.22, 1, 0.36, 1],
                   }}
-                  className={`inline-block select-none ${
+                  className={`inline-block select-none will-change-transform ${
                     isAccent
                       ? 'text-[#a3e635] drop-shadow-[0_0_20px_rgba(163,230,53,0.3)]'
                       : 'text-white'
@@ -90,38 +122,63 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
           {/* Left Column: Personal Narrative & Philosophy */}
           <div className="lg:col-span-6 space-y-8">
             <div className="space-y-6 text-white/80 text-base sm:text-lg md:text-xl leading-relaxed font-normal">
-              <p>
-                I am <strong className="text-white font-bold">Hafiz Muhammed Sinan K</strong>, a creative developer and digital storyteller based in <span className="text-[#a3e635] font-semibold">Malappuram, Kerala</span>.
-              </p>
-              <p className="text-white/65 text-sm sm:text-base leading-relaxed">
-                I bridge the gap between high-concept visual aesthetics and high-performance frontend architecture. Every line of code and every micro-interaction is engineered to feel weightless, tactile, and unforgettable.
-              </p>
-              <p className="text-white/65 text-sm sm:text-base leading-relaxed">
-                Whether creating bespoke web platforms, crafting cinematic visual content on YouTube, or developing AI-assisted interfaces, I build experiences tailored for genuine growth.
-              </p>
+              <motion.p
+                initial={{ opacity: 0, y: 18, filter: 'blur(4px)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.6, delay: 0.08, ease: [0.22, 1, 0.36, 1] }}
+              >
+                {aboutData.bioParagraph1 || (
+                  <>
+                    I am <strong className="text-white font-bold">Hafiz Muhammed Sinan K</strong>, a creative developer and digital storyteller based in <span className="text-[#a3e635] font-semibold">Malappuram, Kerala</span>.
+                  </>
+                )}
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0, y: 18, filter: 'blur(4px)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.6, delay: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                className="text-white/65 text-sm sm:text-base leading-relaxed"
+              >
+                {aboutData.bioParagraph2 ||
+                  'I bridge the gap between high-concept visual aesthetics and high-performance frontend architecture. Every line of code and every micro-interaction is engineered to feel weightless, tactile, and unforgettable.'}
+              </motion.p>
+              <motion.p
+                initial={{ opacity: 0, y: 18, filter: 'blur(4px)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.6, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="text-white/65 text-sm sm:text-base leading-relaxed"
+              >
+                {aboutData.bioParagraph3 ||
+                  'Whether creating bespoke web platforms, crafting cinematic visual content on YouTube, or developing AI-assisted interfaces, I build experiences tailored for genuine growth.'}
+              </motion.p>
             </div>
 
             {/* Read More / Resume Action */}
             <div className="pt-4 flex items-center gap-4">
-              <button
-                id="about-read-more-btn"
-                onClick={() => {
-                  soundManager.playClick();
-                  onOpenResume();
-                }}
-                className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#a3e635] hover:bg-[#bef264] text-slate-950 font-display font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#a3e635]/20 transition-all hover:scale-[1.02] active:scale-[0.98] cursor-pointer"
-                data-cursor="button"
-              >
-                <span>EXPLORE CREDENTIALS</span>
-                <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform" />
-              </button>
+              <Magnetic strength={0.18}>
+                <button
+                  id="about-read-more-btn"
+                  onClick={() => {
+                    soundManager.playClick();
+                    onOpenResume();
+                  }}
+                  className="group inline-flex items-center gap-2.5 px-6 py-3 rounded-xl bg-[#a3e635] hover:bg-[#bef264] text-slate-950 font-display font-black text-xs sm:text-sm uppercase tracking-wider shadow-lg shadow-[#a3e635]/20 hover:shadow-[0_10px_28px_rgba(163,230,53,0.35)] transition-[background-color,box-shadow,transform] duration-200 hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
+                  data-cursor="button"
+                >
+                  <span>EXPLORE CREDENTIALS</span>
+                  <ArrowRight className="w-4 h-4 group-hover:translate-x-1 transition-transform duration-200" />
+                </button>
+              </Magnetic>
 
               <button
                 onClick={() => {
                   soundManager.playClick();
                   onConnect();
                 }}
-                className="px-5 py-3 rounded-xl border border-white/15 hover:border-[#a3e635] hover:text-[#a3e635] font-mono-code text-xs sm:text-sm uppercase tracking-wider text-white/80 transition-colors cursor-pointer"
+                className="px-5 py-3 rounded-xl border border-white/15 hover:border-[#a3e635] hover:text-[#a3e635] hover:bg-[#a3e635]/5 font-mono-code text-xs sm:text-sm uppercase tracking-wider text-white/80 transition-all duration-200 hover:-translate-y-0.5 active:scale-[0.97] cursor-pointer"
                 data-cursor="button"
               >
                 GET IN TOUCH
@@ -129,59 +186,83 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
             </div>
           </div>
 
-          {/* Right Column: Key Stats & Disciplines Matrix */}
+          {/* Right Column: Key Stats & Value Guarantees ("Why Athif/Sinan?") */}
           <div className="lg:col-span-6 space-y-10 lg:pl-4">
-            {/* 3 Metric Badges */}
-            <div className="grid grid-cols-3 gap-4 border-b border-white/[0.08] pb-10">
-              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                <div className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-[#a3e635] tracking-tight">
-                  20+
-                </div>
-                <div className="font-mono-code text-[10px] sm:text-xs text-white/50 tracking-wider uppercase mt-1">
-                  PROJECTS
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                <div className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-[#a3e635] tracking-tight">
-                  30+
-                </div>
-                <div className="font-mono-code text-[10px] sm:text-xs text-white/50 tracking-wider uppercase mt-1">
-                  CLIENTS
-                </div>
-              </div>
-
-              <div className="p-4 rounded-2xl bg-white/[0.02] border border-white/5">
-                <div className="font-display font-black text-3xl sm:text-4xl md:text-5xl text-[#a3e635] tracking-tight">
-                  100%
-                </div>
-                <div className="font-mono-code text-[10px] sm:text-xs text-white/50 tracking-wider uppercase mt-1">
-                  SATISFACTION
-                </div>
-              </div>
+            {/* Dynamic Metric Badges */}
+            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-white/[0.08] pb-10">
+              {aboutData.stats.map((st, sIdx) => (
+                <motion.div
+                  key={sIdx}
+                  initial={{ opacity: 0, y: 22 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.08 }}
+                  transition={{
+                    duration: 0.55,
+                    delay: sIdx * 0.07,
+                    ease: [0.22, 1, 0.36, 1],
+                  }}
+                  whileHover={{ y: -4 }}
+                  className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-[#a3e635]/35 transition-colors"
+                >
+                  <div className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-[#a3e635] tracking-tight tabular-nums">
+                    {st.value}
+                  </div>
+                  <div className="font-mono-code text-[10px] text-white/50 tracking-wider uppercase mt-1">
+                    {st.label}
+                  </div>
+                </motion.div>
+              ))}
             </div>
 
-            {/* Core Disciplines List */}
+            {/* Why Athif & Sinan? Value Cards */}
             <div className="space-y-3">
-              <div className="text-xs font-mono-code text-[#a3e635] uppercase tracking-widest mb-4">
-                CORE CAPABILITIES //
+              <div className="flex items-center justify-between mb-4">
+                <span className="text-xs font-mono-code text-[#a3e635] uppercase tracking-widest">
+                  {aboutData.whyTitle || 'WHY CHOOSE ATHIF & SINAN? //'}
+                </span>
+                <span className="text-[10px] font-mono-code text-white/40">
+                  VALUE GUARANTEES
+                </span>
               </div>
-              {creativeDisciplines.map((item, idx) => (
-                <div
-                  key={idx}
-                  className="p-4 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] hover:border-[#a3e635]/40 transition-all flex items-center justify-between group"
-                >
-                  <div className="space-y-1">
-                    <div className="font-display font-bold text-sm sm:text-base text-white group-hover:text-[#a3e635] transition-colors">
-                      {item.name}
+
+              {aboutData.whyCards && aboutData.whyCards.length > 0 ? (
+                aboutData.whyCards.map((item, idx) => (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0, y: 20 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.08 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: idx * 0.08,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileHover={{ y: -3 }}
+                    className="p-4 rounded-xl bg-white/[0.02] hover:bg-white/[0.04] border border-white/[0.06] hover:border-[#a3e635]/40 transition-colors flex items-start justify-between group"
+                  >
+                    <div className="flex items-start gap-3">
+                      <div className="p-2 rounded-lg bg-white/5 border border-white/10 shrink-0 mt-0.5 group-hover:scale-105 transition-transform">
+                        {renderWhyIcon(item.iconName)}
+                      </div>
+                      <div className="space-y-1">
+                        <div className="font-display font-bold text-sm sm:text-base text-white group-hover:text-[#a3e635] transition-colors flex items-center gap-2">
+                          <span>{item.title}</span>
+                          <span className="text-[10px] font-mono-code px-1.5 py-0.2 rounded bg-white/5 text-[#a3e635]">
+                            {item.tag}
+                          </span>
+                        </div>
+                        <div className="text-xs text-white/60 leading-relaxed">
+                          {item.description}
+                        </div>
+                      </div>
                     </div>
-                    <div className="text-xs font-mono-code text-white/50">
-                      {item.highlight}
-                    </div>
-                  </div>
-                  <Sparkles className="w-4 h-4 text-white/20 group-hover:text-[#a3e635] group-hover:scale-110 transition-all shrink-0 ml-4" />
+                  </motion.div>
+                ))
+              ) : (
+                <div className="text-xs font-mono text-slate-500 py-2">
+                  No value cards configured.
                 </div>
-              ))}
+              )}
             </div>
           </div>
         </div>

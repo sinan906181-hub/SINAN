@@ -13,6 +13,8 @@ export const setAdminPassword = (newPassword: string): void => {
   localStorage.setItem(PASSWORD_KEY, newPassword.trim());
 };
 
+export const saveAdminPassword = setAdminPassword;
+
 export const getAdminEmail = (): string => {
   return localStorage.getItem(EMAIL_KEY) || DEFAULT_EMAIL;
 };

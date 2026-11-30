@@ -81,6 +81,22 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       title: 'Operational Dashboard',
       subtitle: 'Real-time telemetry, API metrics & system infrastructure overview.',
     },
+    portfolio: {
+      title: 'Portfolio & Project Management',
+      subtitle: 'Create, edit, reorder projects, media galleries, categories & live URLs.',
+    },
+    services: {
+      title: 'Services & Offerings',
+      subtitle: 'Configure creative services, deliverables, icons and feature toggles.',
+    },
+    about: {
+      title: 'About & Profile Customization',
+      subtitle: 'Manage profile photos, bio paragraphs, stats counters and value cards.',
+    },
+    skills: {
+      title: 'Technical & Creative Matrix',
+      subtitle: 'Manage skills, tools, proficiency levels and category groupings.',
+    },
     messages: {
       title: 'Contact Inquiries & Messages',
       subtitle: 'Incoming portfolio notes, client inquiries & direct communication dispatch.',
@@ -98,8 +114,16 @@ export const AdminHeader: React.FC<AdminHeaderProps> = ({
       subtitle: 'Operational alerts, webhook queues and messaging events.',
     },
     settings: {
-      title: 'Portal & API Settings',
-      subtitle: 'Webhook endpoints, Google Chat integrations and security controls.',
+      title: 'Website & Brand Settings',
+      subtitle: 'Branding, logo, hero copy, social links, SEO metadata and webhooks.',
+    },
+    appearance: {
+      title: 'Appearance & Visual Theme',
+      subtitle: 'Dark/light modes, neon accent colors, typography & background styles.',
+    },
+    security: {
+      title: 'Admin Security & Access Controls',
+      subtitle: 'Admin password, emergency trigger shortcut, website lock & session protection.',
     },
   };
 

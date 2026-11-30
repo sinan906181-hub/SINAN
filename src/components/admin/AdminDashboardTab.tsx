@@ -36,15 +36,19 @@ import {
   CHART_RESOURCE_DATA,
   SERVER_NODES,
 } from '../../data/adminData';
-import { ActivityLog, ContactInquiry } from '../../types/admin';
+import { ActivityLog, ContactInquiry, ToastMessage } from '../../types/admin';
 import { soundManager } from '../../utils/audio';
 import { usePhotoVisibility } from '../../utils/usePhotoVisibility';
+import { getProjects, getServices } from '../../utils/portfolioManager';
+import { AvailabilityStatusManager } from './AvailabilityStatusManager';
+import { WorkUrlManager } from './WorkUrlManager';
 
 interface AdminDashboardTabProps {
   recentLogs: ActivityLog[];
   onTriggerAction: (actionName: string) => void;
   onNavigateTab: (tab: any) => void;
   inquiries?: ContactInquiry[];
+  onToast?: (title: string, description?: string, type?: ToastMessage['type']) => void;
 }
 
 export const AdminDashboardTab: React.FC<AdminDashboardTabProps> = ({
@@ -52,9 +56,15 @@ export const AdminDashboardTab: React.FC<AdminDashboardTabProps> = ({
   onTriggerAction,
   onNavigateTab,
   inquiries = [],
+  onToast,
 }) => {
   const { hidePhoto, toggleHidePhoto } = usePhotoVisibility();
   const unreadInquiries = inquiries.filter((i) => !i.read && i.status !== 'archived');
+  const allProjects = getProjects();
+  const allServices = getServices();
+  const projectsCount = allProjects.length;
+  const servicesCount = allServices.length;
+  const activeServicesCount = allServices.filter((s) => s.enabled).length;
   const getIcon = (name: string) => {
     switch (name) {
       case 'Activity':
@@ -143,46 +153,144 @@ export const AdminDashboardTab: React.FC<AdminDashboardTabProps> = ({
         </button>
       </div>
 
-      {/* 4 Metric KPI Cards */}
+      {/* 4 Dynamic Management KPI Cards: Total Projects, Total Services, Contact Messages, Security */}
       <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-        {ADMIN_METRICS.map((metric) => (
-          <div
-            key={metric.id}
-            className="p-5 rounded-2xl bg-[#0c101a]/80 border border-white/10 hover:border-amber-400/30 transition-all shadow-lg space-y-3 group"
-          >
-            <div className="flex items-center justify-between">
-              <span className="text-xs font-mono-code uppercase tracking-wider text-slate-400">
-                {metric.label}
-              </span>
-              <div className="p-2 rounded-xl bg-white/5 border border-white/10 group-hover:scale-110 transition-transform">
-                {getIcon(metric.iconName)}
-              </div>
-            </div>
-
-            <div>
-              <span className="font-display font-extrabold text-2xl text-white tracking-tight">
-                {metric.value}
-              </span>
-            </div>
-
-            <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono-code">
-              <span
-                className={`flex items-center gap-1 font-bold ${
-                  metric.isPositive ? 'text-emerald-400' : 'text-rose-400'
-                }`}
-              >
-                {metric.isPositive ? (
-                  <TrendingUp className="w-3 h-3" />
-                ) : (
-                  <TrendingDown className="w-3 h-3" />
-                )}
-                {metric.change}
-              </span>
-              <span className="text-slate-500 text-[11px] truncate">{metric.timeframe}</span>
+        {/* 1. Total Projects */}
+        <div
+          onClick={() => {
+            soundManager.playPop();
+            onNavigateTab('portfolio');
+          }}
+          className="p-5 rounded-3xl bg-[#0c101a] border border-white/10 hover:border-amber-400/40 transition-all shadow-xl space-y-3 cursor-pointer group hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
+              Total Projects
+            </span>
+            <div className="p-2 rounded-xl bg-amber-400/10 text-amber-400 border border-amber-400/20 group-hover:scale-110 transition-transform">
+              <HardDrive className="w-5 h-5" />
             </div>
           </div>
-        ))}
+          <div>
+            <span className="font-display font-extrabold text-3xl text-white tracking-tight">
+              {projectsCount}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono">
+            <span className="text-emerald-400 flex items-center gap-1 font-bold">
+              <TrendingUp className="w-3 h-3" />
+              Live Portfolio
+            </span>
+            <span className="text-slate-500 text-[11px] group-hover:text-amber-400 transition-colors flex items-center gap-1">
+              <span>Manage</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </div>
+
+        {/* 2. Total Services */}
+        <div
+          onClick={() => {
+            soundManager.playPop();
+            onNavigateTab('services');
+          }}
+          className="p-5 rounded-3xl bg-[#0c101a] border border-white/10 hover:border-sky-400/40 transition-all shadow-xl space-y-3 cursor-pointer group hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
+              Total Services
+            </span>
+            <div className="p-2 rounded-xl bg-sky-400/10 text-sky-400 border border-sky-400/20 group-hover:scale-110 transition-transform">
+              <Cpu className="w-5 h-5" />
+            </div>
+          </div>
+          <div>
+            <span className="font-display font-extrabold text-3xl text-white tracking-tight">
+              {servicesCount}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono">
+            <span className="text-sky-400 flex items-center gap-1 font-bold">
+              ● {activeServicesCount} Active
+            </span>
+            <span className="text-slate-500 text-[11px] group-hover:text-sky-400 transition-colors flex items-center gap-1">
+              <span>Manage</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </div>
+
+        {/* 3. Contact Messages */}
+        <div
+          onClick={() => {
+            soundManager.playPop();
+            onNavigateTab('messages');
+          }}
+          className="p-5 rounded-3xl bg-[#0c101a] border border-white/10 hover:border-emerald-400/40 transition-all shadow-xl space-y-3 cursor-pointer group hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
+              Contact Messages
+            </span>
+            <div className="p-2 rounded-xl bg-emerald-400/10 text-emerald-400 border border-emerald-400/20 group-hover:scale-110 transition-transform">
+              <MessageSquare className="w-5 h-5" />
+            </div>
+          </div>
+          <div>
+            <span className="font-display font-extrabold text-3xl text-white tracking-tight">
+              {inquiries.length}
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono">
+            <span className={`flex items-center gap-1 font-bold ${unreadInquiries.length > 0 ? 'text-amber-400 animate-pulse' : 'text-emerald-400'}`}>
+              {unreadInquiries.length > 0 ? `${unreadInquiries.length} New Unread` : 'All Caught Up'}
+            </span>
+            <span className="text-slate-500 text-[11px] group-hover:text-emerald-400 transition-colors flex items-center gap-1">
+              <span>Inbox</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </div>
+
+        {/* 4. Security & Site Protection */}
+        <div
+          onClick={() => {
+            soundManager.playPop();
+            onNavigateTab('security');
+          }}
+          className="p-5 rounded-3xl bg-[#0c101a] border border-white/10 hover:border-purple-400/40 transition-all shadow-xl space-y-3 cursor-pointer group hover:-translate-y-0.5"
+        >
+          <div className="flex items-center justify-between">
+            <span className="text-xs font-mono uppercase tracking-wider text-slate-400">
+              Admin Security
+            </span>
+            <div className="p-2 rounded-xl bg-purple-400/10 text-purple-400 border border-purple-400/20 group-hover:scale-110 transition-transform">
+              <ShieldCheck className="w-5 h-5" />
+            </div>
+          </div>
+          <div>
+            <span className="font-display font-extrabold text-xl text-white tracking-tight flex items-center gap-1.5">
+              <span>Fortified</span>
+              <span className="text-xs px-2 py-0.5 rounded-full bg-emerald-500/20 text-emerald-400 font-mono">24h</span>
+            </span>
+          </div>
+          <div className="flex items-center justify-between text-xs pt-1 border-t border-white/5 font-mono">
+            <span className="text-purple-300 text-[11px]">
+              Shortcut Active
+            </span>
+            <span className="text-slate-500 text-[11px] group-hover:text-purple-400 transition-colors flex items-center gap-1">
+              <span>Security</span>
+              <ArrowUpRight className="w-3 h-3" />
+            </span>
+          </div>
+        </div>
       </div>
+
+      {/* Live Contact Availability Status Switcher & Creator */}
+      <AvailabilityStatusManager compact onToast={onToast} />
+
+      {/* Work / Project URL Manager */}
+      <WorkUrlManager onToast={onToast} />
 
       {/* Interactive Charts Grid */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">

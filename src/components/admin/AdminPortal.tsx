@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import { AdminTab, ActivityLog, NotificationItem, ToastMessage, ContactInquiry } from '../../types/admin';
 import {
   CURRENT_ADMIN,
@@ -14,12 +15,19 @@ import { AdminOverviewTab } from './AdminOverviewTab';
 import { AdminActivityTab } from './AdminActivityTab';
 import { AdminNotificationsTab } from './AdminNotificationsTab';
 import { AdminSettingsTab } from './AdminSettingsTab';
+import { AdminPortfolioTab } from './AdminPortfolioTab';
+import { AdminServicesTab } from './AdminServicesTab';
+import { AdminAboutTab } from './AdminAboutTab';
+import { AdminSkillsTab } from './AdminSkillsTab';
+import { AdminAppearanceTab } from './AdminAppearanceTab';
+import { AdminSecurityTab } from './AdminSecurityTab';
 import { AdminToast } from './AdminToast';
 import { AdminConfirmDialog } from './AdminConfirmDialog';
 import { ChangePasswordModal } from './ChangePasswordModal';
 import { ChangeShortcutModal } from './ChangeShortcutModal';
 import { ChangeSiteLockModal } from './ChangeSiteLockModal';
 import { soundManager } from '../../utils/audio';
+import { initPortfolioCloudSync } from '../../utils/portfolioManager';
 import { db } from '../../firebase';
 import {
   collection,
@@ -99,6 +107,8 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
 
   // Listen for real-time contact form submissions from window events AND Firestore
   useEffect(() => {
+    initPortfolioCloudSync();
+
     // 1. Local window event listener (instant local response)
     const handleContactSubmission = (e: any) => {
       const newInq = e.detail as ContactInquiry;
@@ -531,60 +541,101 @@ export const AdminPortal: React.FC<AdminPortalProps> = ({ onBackToPortfolio }) =
           onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
         />
 
-        {/* Dynamic Tab Body */}
-        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto animate-in fade-in duration-200">
-          {currentTab === 'dashboard' && (
-            <AdminDashboardTab
-              recentLogs={logs}
-              onTriggerAction={handleQuickAction}
-              onNavigateTab={(tab) => setCurrentTab(tab)}
-              inquiries={inquiries}
-            />
-          )}
+        {/* Dynamic Tab Body with Crisp Professional Dashboard Motion */}
+        <main className="flex-1 p-4 sm:p-8 max-w-7xl w-full mx-auto">
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={currentTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {currentTab === 'dashboard' && (
+                <AdminDashboardTab
+                  recentLogs={logs}
+                  onTriggerAction={handleQuickAction}
+                  onNavigateTab={(tab) => setCurrentTab(tab)}
+                  inquiries={inquiries}
+                  onToast={addToast}
+                />
+              )}
 
-          {currentTab === 'messages' && (
-            <AdminMessagesTab
-              inquiries={inquiries}
-              onMarkAsRead={handleMarkInquiryRead}
-              onMarkAllAsRead={handleMarkAllInquiriesRead}
-              onToggleStar={handleToggleStarInquiry}
-              onArchive={handleArchiveInquiry}
-              onDelete={handleDeleteInquiry}
-              onDeleteDirect={handleDeleteInquiryDirect}
-              onForwardToChat={handleForwardInquiryToChat}
-              onToast={addToast}
-            />
-          )}
+              {currentTab === 'portfolio' && (
+                <AdminPortfolioTab onToast={addToast} />
+              )}
 
-          {currentTab === 'overview' && (
-            <AdminOverviewTab onPingNode={handlePingNode} />
-          )}
+              {currentTab === 'services' && (
+                <AdminServicesTab onToast={addToast} />
+              )}
 
-          {currentTab === 'activity' && (
-            <AdminActivityTab
-              logs={logs}
-              onExportLogs={handleExportLogs}
-              onClearLogs={handleClearLogs}
-            />
-          )}
+              {currentTab === 'about' && (
+                <AdminAboutTab onToast={addToast} />
+              )}
 
-          {currentTab === 'notifications' && (
-            <AdminNotificationsTab
-              notifications={notifications}
-              onMarkAllRead={handleMarkAllNotificationsRead}
-              onDismissNotification={handleDismissNotification}
-              onForwardToChat={handleForwardToChat}
-            />
-          )}
+              {currentTab === 'skills' && (
+                <AdminSkillsTab onToast={addToast} />
+              )}
 
-          {currentTab === 'settings' && (
-            <AdminSettingsTab
-              onSaveSettings={handleSaveSettings}
-              onChangePassword={() => setIsChangePasswordOpen(true)}
-              onChangeShortcut={() => setIsChangeShortcutOpen(true)}
-              onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
-            />
-          )}
+              {currentTab === 'messages' && (
+                <AdminMessagesTab
+                  inquiries={inquiries}
+                  onMarkAsRead={handleMarkInquiryRead}
+                  onMarkAllAsRead={handleMarkAllInquiriesRead}
+                  onToggleStar={handleToggleStarInquiry}
+                  onArchive={handleArchiveInquiry}
+                  onDelete={handleDeleteInquiry}
+                  onDeleteDirect={handleDeleteInquiryDirect}
+                  onForwardToChat={handleForwardInquiryToChat}
+                  onToast={addToast}
+                />
+              )}
+
+              {currentTab === 'settings' && (
+                <AdminSettingsTab
+                  onSaveSettings={handleSaveSettings}
+                  onChangePassword={() => setIsChangePasswordOpen(true)}
+                  onChangeShortcut={() => setIsChangeShortcutOpen(true)}
+                  onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
+                  onToast={addToast}
+                />
+              )}
+
+              {currentTab === 'appearance' && (
+                <AdminAppearanceTab onToast={addToast} />
+              )}
+
+              {currentTab === 'security' && (
+                <AdminSecurityTab
+                  onLogout={handleLogoutClick}
+                  onChangeShortcut={() => setIsChangeShortcutOpen(true)}
+                  onConfigureSiteLock={() => setIsSiteLockModalOpen(true)}
+                  onToast={addToast}
+                />
+              )}
+
+              {currentTab === 'overview' && (
+                <AdminOverviewTab onPingNode={handlePingNode} />
+              )}
+
+              {currentTab === 'activity' && (
+                <AdminActivityTab
+                  logs={logs}
+                  onExportLogs={handleExportLogs}
+                  onClearLogs={handleClearLogs}
+                />
+              )}
+
+              {currentTab === 'notifications' && (
+                <AdminNotificationsTab
+                  notifications={notifications}
+                  onMarkAllRead={handleMarkAllNotificationsRead}
+                  onDismissNotification={handleDismissNotification}
+                  onForwardToChat={handleForwardToChat}
+                />
+              )}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
 

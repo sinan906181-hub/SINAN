@@ -10,6 +10,7 @@
   html {
     font-family: var(--font-sans);
     color-scheme: dark;
+    scroll-behavior: smooth;
   }
 
   html.light {
@@ -128,4 +129,75 @@
 
 .animate-marquee:hover, .animate-marquee-reverse:hover {
   animation-play-state: paused;
+}
+
+@keyframes ambient-drift {
+  0%, 100% {
+    transform: translate3d(-50%, -50%, 0) scale(1);
+    opacity: 0.5;
+  }
+  50% {
+    transform: translate3d(-46%, -54%, 0) scale(1.07);
+    opacity: 0.8;
+  }
+}
+
+@keyframes orb-float-slow {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) scale(1);
+  }
+  50% {
+    transform: translate3d(28px, -22px, 0) scale(1.06);
+  }
+}
+
+@keyframes curve-drift-slow {
+  0%, 100% {
+    transform: translate3d(0px, 0px, 0) rotate(0deg);
+  }
+  50% {
+    transform: translate3d(-14px, 10px, 0) rotate(1.2deg);
+  }
+}
+
+.animate-ambient-drift {
+  animation: ambient-drift 22s ease-in-out infinite;
+  will-change: transform, opacity;
+}
+
+.animate-orb-float {
+  animation: orb-float-slow 26s ease-in-out infinite;
+  will-change: transform;
+}
+
+.animate-curve-drift {
+  animation: curve-drift-slow 32s ease-in-out infinite;
+  will-change: transform;
+}
+
+@keyframes whatsapp-breathe {
+  0%, 100% {
+    box-shadow: 0 0 14px rgba(163, 230, 53, 0.14);
+  }
+  50% {
+    box-shadow: 0 0 26px rgba(163, 230, 53, 0.32);
+  }
+}
+
+.animate-whatsapp-breathe {
+  animation: whatsapp-breathe 4.4s ease-in-out infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+  .animate-ambient-drift,
+  .animate-orb-float,
+  .animate-curve-drift,
+  .animate-whatsapp-breathe,
+  .animate-marquee,
+  .animate-marquee-reverse {
+    animation: none !important;
+  }
 }

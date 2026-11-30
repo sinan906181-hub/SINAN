@@ -1,4 +1,5 @@
 import React from 'react';
+import { motion } from 'motion/react';
 
 export const MarqueeSection: React.FC = () => {
   const marqueeItems = [
@@ -11,7 +12,13 @@ export const MarqueeSection: React.FC = () => {
   ];
 
   return (
-    <section className="py-8 sm:py-12 bg-[#050507] border-y border-white/[0.08] overflow-hidden select-none relative">
+    <motion.section
+      initial={{ opacity: 0, y: 20 }}
+      whileInView={{ opacity: 1, y: 0 }}
+      viewport={{ once: true, amount: 0.1 }}
+      transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
+      className="py-8 sm:py-12 bg-[#050507] border-y border-white/[0.08] overflow-hidden select-none relative"
+    >
       {/* Subtle Glow background */}
       <div className="absolute inset-0 bg-gradient-to-r from-transparent via-[#a3e635]/[0.03] to-transparent pointer-events-none" />
 
@@ -26,6 +33,6 @@ export const MarqueeSection: React.FC = () => {
           </div>
         ))}
       </div>
-    </section>
+    </motion.section>
   );
 };

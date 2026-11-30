@@ -26,8 +26,55 @@ import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
 import { db } from '../firebase';
 import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { ContactInquiry, NotificationItem, ActivityLog, ChatTurn } from '../types/admin';
+import { ContactInquiry, NotificationItem, ActivityLog, ChatTurn, AvailabilityStatusItem } from '../types/admin';
 import { requestAiAutoReply } from '../utils/aiReplyService';
+import { getActiveAvailabilityStatus, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
+import { Magnetic } from './Magnetic';
+
+const STATUS_CARD_THEMES: Record<
+  AvailabilityStatusItem['badgeColor'],
+  {
+    glow: string;
+    borderHover: string;
+    ping: string;
+    dot: string;
+    badge: string;
+    icon: string;
+  }
+> = {
+  lime: {
+    glow: 'bg-[#a3e635]/10',
+    borderHover: 'hover:border-[#a3e635]/40',
+    ping: 'bg-[#a3e635]',
+    dot: 'bg-[#a3e635]',
+    badge: 'text-[#a3e635] bg-[#a3e635]/15 border-[#a3e635]/30',
+    icon: 'text-[#a3e635]',
+  },
+  amber: {
+    glow: 'bg-amber-400/10',
+    borderHover: 'hover:border-amber-400/40',
+    ping: 'bg-amber-400',
+    dot: 'bg-amber-400',
+    badge: 'text-amber-300 bg-amber-400/15 border-amber-400/30',
+    icon: 'text-amber-400',
+  },
+  rose: {
+    glow: 'bg-rose-400/10',
+    borderHover: 'hover:border-rose-400/40',
+    ping: 'bg-rose-400',
+    dot: 'bg-rose-400',
+    badge: 'text-rose-300 bg-rose-400/15 border-rose-400/30',
+    icon: 'text-rose-400',
+  },
+  sky: {
+    glow: 'bg-sky-400/10',
+    borderHover: 'hover:border-sky-400/40',
+    ping: 'bg-sky-400',
+    dot: 'bg-sky-400',
+    badge: 'text-sky-300 bg-sky-400/15 border-sky-400/30',
+    icon: 'text-sky-400',
+  },
+};
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -41,7 +88,18 @@ export const Contact: React.FC = () => {
   const [lastSubmittedEmail, setLastSubmittedEmail] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
+  const [activeStatus, setActiveStatus] = useState<AvailabilityStatusItem>(getActiveAvailabilityStatus);
   const formRef = useRef<HTMLFormElement>(null);
+
+  useEffect(() => {
+    const handleStatusUpdate = () => {
+      setActiveStatus(getActiveAvailabilityStatus());
+    };
+    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleStatusUpdate);
+    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleStatusUpdate);
+  }, []);
+
+  const statusTheme = STATUS_CARD_THEMES[activeStatus.badgeColor || 'lime'];
 
   const serviceOptions = [
     'Full-Stack Web Development',
@@ -229,7 +287,13 @@ export const Contact: React.FC = () => {
 
       <div className="max-w-7xl mx-auto">
         {/* Section Headline */}
-        <div className="text-center max-w-4xl mx-auto mb-16 sm:mb-20">
+        <motion.div
+          initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
+          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+          viewport={{ once: true, amount: 0.1 }}
+          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
+          className="text-center max-w-4xl mx-auto mb-16 sm:mb-20"
+        >
           <div className="inline-flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-4 px-4 py-1.5 rounded-full bg-[#a3e635]/10 border border-[#a3e635]/20 shadow-[0_0_20px_rgba(163,230,53,0.15)]">
             <span className="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse" />
             <span>#05 // INITIATE TRANSMISSION</span>
@@ -242,51 +306,74 @@ export const Contact: React.FC = () => {
           <p className="mt-6 text-white/75 text-sm sm:text-base md:text-lg font-sans max-w-2xl mx-auto leading-relaxed">
             Have a project in mind, an inquiry, or looking to scale your brand? Send a message and let's craft something unforgettable.
           </p>
-        </div>
+        </motion.div>
 
         {/* 2-Column Contact Suite */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
           {/* Left Column: Direct Verified Channels & Status */}
           <div className="lg:col-span-5 space-y-6">
             {/* Live Availability Badge Card */}
-            <div className="p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.12] hover:border-[#a3e635]/40 transition-all duration-500 shadow-xl relative overflow-hidden group">
-              <div className="absolute top-0 right-0 w-32 h-32 bg-[#a3e635]/10 rounded-full blur-3xl pointer-events-none" />
+            <motion.div
+              initial={{ opacity: 0, y: 22 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.08 }}
+              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+              className={`p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.12] ${statusTheme.borderHover} transition-[border-color,box-shadow] duration-500 shadow-xl relative overflow-hidden group`}
+            >
+              <div className={`absolute top-0 right-0 w-32 h-32 ${statusTheme.glow} rounded-full blur-3xl pointer-events-none`} />
 
-              <div className="flex items-center justify-between mb-4">
+              <div className="flex items-center justify-between gap-2 mb-4">
                 <div className="flex items-center gap-2.5">
-                  <span className="relative flex h-3 w-3">
-                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-[#a3e635] opacity-75"></span>
-                    <span className="relative inline-flex rounded-full h-3 w-3 bg-[#a3e635]"></span>
+                  <span className="relative flex h-3 w-3 shrink-0">
+                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${statusTheme.ping} opacity-75`}></span>
+                    <span className={`relative inline-flex rounded-full h-3 w-3 ${statusTheme.dot}`}></span>
                   </span>
                   <span className="font-mono-code text-xs font-bold text-white uppercase tracking-wider">
-                    AVAILABILITY STATUS // 2026
+                    {activeStatus.headerLabel}
                   </span>
                 </div>
-                <span className="text-[11px] font-mono-code text-[#a3e635] px-2.5 py-0.5 rounded-full bg-[#a3e635]/15 border border-[#a3e635]/30 font-semibold">
-                  OPEN FOR WORK
+                <span className={`text-[11px] font-mono-code px-2.5 py-0.5 rounded-full border font-semibold shrink-0 ${statusTheme.badge}`}>
+                  {activeStatus.badgeText}
                 </span>
               </div>
 
               <div className="space-y-2.5 text-xs font-mono-code text-white/70">
                 <div className="flex items-center gap-2.5">
-                  <MapPin className="w-4 h-4 text-[#a3e635] shrink-0" />
-                  <span className="text-white font-medium">Malappuram District, Kerala, India</span>
+                  <MapPin className={`w-4 h-4 ${statusTheme.icon} shrink-0`} />
+                  <span className="text-white font-medium">{activeStatus.locationText}</span>
                 </div>
                 <div className="flex items-center gap-2.5">
-                  <Clock className="w-4 h-4 text-[#a3e635] shrink-0" />
-                  <span>Response Time: Within 2-4 hours (IST)</span>
+                  <Clock className={`w-4 h-4 ${statusTheme.icon} shrink-0`} />
+                  <span>{activeStatus.responseTimeText}</span>
                 </div>
+                {activeStatus.note && (
+                  <div className="pt-1.5 mt-1.5 border-t border-white/[0.06] text-[11px] text-white/75 leading-relaxed">
+                    {activeStatus.note}
+                  </div>
+                )}
               </div>
-            </div>
+            </motion.div>
 
             {/* Direct Connect Buttons */}
             <div className="space-y-3">
-              <div className="text-xs font-mono-code text-[#a3e635] uppercase tracking-widest font-bold">
+              <motion.div
+                initial={{ opacity: 0, y: 12 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.45, delay: 0.08 }}
+                className="text-xs font-mono-code text-[#a3e635] uppercase tracking-widest font-bold"
+              >
                 DIRECT CONTACT CHANNELS //
-              </div>
+              </motion.div>
 
               {/* Email */}
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-all duration-300 shadow-md">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-[border-color,box-shadow] duration-300 shadow-md"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#a3e635]/10 text-[#a3e635] flex items-center justify-center">
                     <Mail className="w-5 h-5" />
@@ -312,10 +399,16 @@ export const Contact: React.FC = () => {
                     <Copy className="w-4 h-4" />
                   )}
                 </button>
-              </div>
+              </motion.div>
 
               {/* Phone / WhatsApp */}
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-all duration-300 shadow-md">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-[border-color,box-shadow] duration-300 shadow-md"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#25D366]/10 text-[#25D366] flex items-center justify-center">
                     <Phone className="w-5 h-5" />
@@ -348,16 +441,22 @@ export const Contact: React.FC = () => {
                     href="https://wa.me/919061814655"
                     target="_blank"
                     rel="noreferrer"
-                    className="p-2.5 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] transition-colors"
+                    className="group/wa animate-whatsapp-breathe p-2.5 rounded-xl bg-[#25D366]/20 hover:bg-[#25D366]/30 text-[#25D366] border border-[#25D366]/30 transition-all duration-200 hover:scale-105 active:scale-95"
                     title="Open WhatsApp"
                   >
-                    <MessageSquare className="w-4 h-4" />
+                    <MessageSquare className="w-4 h-4 transition-transform duration-200 group-hover/wa:-rotate-6 group-hover/wa:scale-110" />
                   </a>
                 </div>
-              </div>
+              </motion.div>
 
               {/* YouTube Channel */}
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-500/40 transition-all duration-300 shadow-md">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.5, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-500/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center">
                     <Youtube className="w-5 h-5" />
@@ -383,10 +482,16 @@ export const Contact: React.FC = () => {
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
-              </div>
+              </motion.div>
 
               {/* Instagram */}
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-pink-500/40 transition-all duration-300 shadow-md">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.5, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-pink-500/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center">
                     <Instagram className="w-5 h-5" />
@@ -412,10 +517,16 @@ export const Contact: React.FC = () => {
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
-              </div>
+              </motion.div>
 
               {/* Pinterest */}
-              <div className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-600/40 transition-all duration-300 shadow-md">
+              <motion.div
+                initial={{ opacity: 0, y: 16 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.08 }}
+                transition={{ duration: 0.5, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-600/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+              >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-red-600/10 text-red-500 flex items-center justify-center">
                     <svg className="w-5 h-5" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
@@ -443,12 +554,18 @@ export const Contact: React.FC = () => {
                 >
                   <ExternalLink className="w-4 h-4" />
                 </a>
-              </div>
+              </motion.div>
             </div>
           </div>
 
           {/* Right Column: Premium Transmission Form with Email Auto-Reply */}
-          <div className="lg:col-span-7">
+          <motion.div
+            initial={{ opacity: 0, y: 26 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.08 }}
+            transition={{ duration: 0.65, delay: 0.1, ease: [0.22, 1, 0.36, 1] }}
+            className="lg:col-span-7"
+          >
             <div className="p-7 sm:p-10 rounded-3xl bg-gradient-to-b from-[#0d1017] via-[#090b10] to-[#06080c] border border-white/[0.12] hover:border-[#a3e635]/30 transition-all duration-500 shadow-[0_20px_50px_rgba(0,0,0,0.6)] relative overflow-hidden space-y-5">
               {/* Ambient Glow */}
               <div className="absolute -top-10 -right-10 w-72 h-72 bg-[#a3e635]/10 rounded-full blur-[100px] pointer-events-none" />
@@ -471,9 +588,15 @@ export const Contact: React.FC = () => {
                 className="space-y-5 relative z-10"
               >
                 {/* Name & Email Row */}
-                <div className="grid grid-cols-1 sm:grid-cols-2 gap-5">
-                  <div className="space-y-2">
-                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: 0.15 }}
+                  className="grid grid-cols-1 sm:grid-cols-2 gap-5"
+                >
+                  <div className="space-y-2 group">
+                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 group-focus-within:text-[#a3e635] group-focus-within:translate-x-0.5 transition-all duration-200 font-medium">
                       Your Name <span className="text-[#a3e635]">*</span>
                     </label>
                     <input
@@ -482,12 +605,12 @@ export const Contact: React.FC = () => {
                       value={formData.name}
                       onChange={(e) => setFormData({ ...formData, name: e.target.value })}
                       placeholder="e.g. Alex Morgan"
-                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 focus:-translate-y-[1px] focus:shadow-[0_0_20px_rgba(163,230,53,0.12)] text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all duration-200 shadow-inner"
                     />
                   </div>
 
-                  <div className="space-y-2">
-                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium">
+                  <div className="space-y-2 group">
+                    <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 group-focus-within:text-[#a3e635] group-focus-within:translate-x-0.5 transition-all duration-200 font-medium">
                       Your Email (For AI Reply) <span className="text-[#a3e635]">*</span>
                     </label>
                     <input
@@ -496,14 +619,20 @@ export const Contact: React.FC = () => {
                       value={formData.email}
                       onChange={(e) => setFormData({ ...formData, email: e.target.value })}
                       placeholder="alex@company.com"
-                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all shadow-inner"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 focus:-translate-y-[1px] focus:shadow-[0_0_20px_rgba(163,230,53,0.12)] text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all duration-200 shadow-inner"
                     />
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Service Selection */}
-                <div className="space-y-2">
-                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: 0.22 }}
+                  className="space-y-2 group"
+                >
+                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 group-focus-within:text-[#a3e635] transition-colors duration-200 font-medium flex items-center justify-between">
                     <span>Primary Objective / Service</span>
                     <span className="text-[10px] text-[#a3e635]/70 lowercase font-normal">choose domain</span>
                   </label>
@@ -511,7 +640,7 @@ export const Contact: React.FC = () => {
                     <select
                       value={formData.service}
                       onChange={(e) => setFormData({ ...formData, service: e.target.value })}
-                      className="w-full px-4 py-3.5 rounded-2xl bg-black/50 border border-white/15 focus:border-[#a3e635] focus:ring-2 focus:ring-[#a3e635]/20 text-white text-sm font-mono-code outline-none transition-all appearance-none cursor-pointer shadow-inner pr-10"
+                      className="w-full px-4 py-3.5 rounded-2xl bg-black/50 border border-white/15 focus:border-[#a3e635] focus:ring-2 focus:ring-[#a3e635]/20 focus:shadow-[0_0_20px_rgba(163,230,53,0.12)] text-white text-sm font-mono-code outline-none transition-all duration-200 appearance-none cursor-pointer shadow-inner pr-10"
                     >
                       {serviceOptions.map((opt) => (
                         <option key={opt} value={opt} className="bg-[#0b0e14] text-white py-2">
@@ -546,11 +675,17 @@ export const Contact: React.FC = () => {
                       </button>
                     ))}
                   </div>
-                </div>
+                </motion.div>
 
                 {/* Message */}
-                <div className="space-y-2">
-                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 font-medium flex items-center justify-between">
+                <motion.div
+                  initial={{ opacity: 0, y: 14 }}
+                  whileInView={{ opacity: 1, y: 0 }}
+                  viewport={{ once: true, amount: 0.2 }}
+                  transition={{ duration: 0.45, delay: 0.28 }}
+                  className="space-y-2 group"
+                >
+                  <label className="block font-mono-code text-[11px] uppercase tracking-wider text-white/80 group-focus-within:text-[#a3e635] transition-colors duration-200 font-medium flex items-center justify-between">
                     <span>Project Vision / Details <span className="text-[#a3e635]">*</span></span>
                     <span className="text-[10px] text-[#a3e635] flex items-center gap-1 font-mono-code bg-[#a3e635]/10 px-2 py-0.5 rounded border border-[#a3e635]/20">
                       <CornerDownLeft className="w-3 h-3" />
@@ -564,9 +699,9 @@ export const Contact: React.FC = () => {
                     onChange={(e) => setFormData({ ...formData, message: e.target.value })}
                     onKeyDown={handleTextareaKeyDown}
                     placeholder="Type your project message in English, മലയാളം, or Manglish... (Press Enter to transmit)"
-                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all resize-none shadow-inner"
+                    className="w-full px-4 py-3.5 rounded-2xl bg-black/40 border border-white/15 focus:border-[#a3e635] focus:bg-black/60 focus:ring-2 focus:ring-[#a3e635]/20 focus:-translate-y-[1px] focus:shadow-[0_0_20px_rgba(163,230,53,0.12)] text-white placeholder:text-white/25 text-sm font-mono-code outline-none transition-all duration-200 resize-none shadow-inner"
                   />
-                </div>
+                </motion.div>
 
                 <div className="flex items-center justify-between text-[11px] font-mono-code text-white/40 px-1">
                   <span>Shift + Enter: New line</span>
@@ -574,38 +709,54 @@ export const Contact: React.FC = () => {
                 </div>
 
                 {/* Submit Button */}
-                <motion.button
-                  type="submit"
-                  disabled={isSubmitting}
-                  whileHover={{ scale: 1.01 }}
-                  whileTap={{ scale: 0.98 }}
-                  onClick={() => soundManager.playClick()}
-                  className="w-full group py-4 sm:py-4.5 rounded-2xl bg-gradient-to-r from-[#a3e635] via-[#bef264] to-[#a3e635] hover:brightness-110 text-slate-950 font-display font-black text-sm sm:text-base uppercase tracking-wider shadow-[0_0_30px_rgba(163,230,53,0.35)] flex items-center justify-center gap-3 transition-all cursor-pointer disabled:opacity-50"
-                  data-cursor="button"
-                >
-                  {isSubmitting ? (
-                    <div className="flex items-center gap-2">
-                      <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
-                      <span>TRANSMITTING & DISPATCHING TO EMAIL...</span>
-                    </div>
-                  ) : (
-                    <>
-                      <span>TRANSMIT MESSAGE</span>
-                      <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
-                    </>
-                  )}
-                </motion.button>
+                <Magnetic strength={0.14} className="w-full block">
+                  <motion.button
+                    type="submit"
+                    disabled={isSubmitting}
+                    whileHover={{ scale: 1.01 }}
+                    whileTap={{ scale: 0.985 }}
+                    onClick={() => soundManager.playClick()}
+                    className="w-full group py-4 sm:py-4.5 rounded-2xl bg-gradient-to-r from-[#a3e635] via-[#bef264] to-[#a3e635] hover:brightness-110 hover:shadow-[0_0_40px_rgba(163,230,53,0.5)] text-slate-950 font-display font-black text-sm sm:text-base uppercase tracking-wider shadow-[0_0_28px_rgba(163,230,53,0.32)] flex items-center justify-center gap-3 transition-[filter,box-shadow] duration-300 cursor-pointer disabled:opacity-50"
+                    data-cursor="button"
+                  >
+                    {isSubmitting ? (
+                      <div className="flex items-center gap-2">
+                        <span className="w-4 h-4 border-2 border-slate-950 border-t-transparent rounded-full animate-spin" />
+                        <span>TRANSMITTING & DISPATCHING TO EMAIL...</span>
+                      </div>
+                    ) : (
+                      <>
+                        <span>TRANSMIT MESSAGE</span>
+                        <ArrowRight className="w-5 h-5 group-hover:translate-x-2 transition-transform duration-300" />
+                      </>
+                    )}
+                  </motion.button>
+                </Magnetic>
 
-                {/* Success Feedback with Email Notice */}
+                {/* Success Feedback with Animated Check & Email Notice */}
                 {isSuccess && (
                   <motion.div
-                    initial={{ opacity: 0, y: 10 }}
-                    animate={{ opacity: 1, y: 0 }}
+                    initial={{ opacity: 0, y: 10, scale: 0.98 }}
+                    animate={{ opacity: 1, y: 0, scale: 1 }}
+                    transition={{ duration: 0.38, ease: [0.22, 1, 0.36, 1] }}
                     className="p-5 rounded-2xl bg-[#a3e635]/15 border border-[#a3e635]/40 text-[#a3e635] text-xs font-mono-code space-y-2.5"
                   >
                     <div className="flex items-center gap-2.5 text-sm font-bold text-white">
-                      <CheckCircle2 className="w-5 h-5 text-[#a3e635] shrink-0" />
-                      <span>Transmission Dispatched & AI Reply Sent to Email!</span>
+                      <span className="w-6 h-6 rounded-full bg-[#a3e635]/20 border border-[#a3e635]/50 flex items-center justify-center shrink-0">
+                        <svg viewBox="0 0 24 24" fill="none" className="w-4 h-4 text-[#a3e635]">
+                          <motion.path
+                            d="M5 13l4 4L19 7"
+                            stroke="currentColor"
+                            strokeWidth="2.5"
+                            strokeLinecap="round"
+                            strokeLinejoin="round"
+                            initial={{ pathLength: 0 }}
+                            animate={{ pathLength: 1 }}
+                            transition={{ duration: 0.42, delay: 0.08, ease: 'easeOut' }}
+                          />
+                        </svg>
+                      </span>
+                      <span>Transmission Dispatched &amp; AI Reply Sent to Email!</span>
                     </div>
                     <p className="text-white/80 leading-relaxed">
                       Your message has been delivered to Sinan's inbox. An automatic AI response has been dispatched to your email address (<span className="text-[#a3e635] font-semibold">{lastSubmittedEmail}</span>). Sinan will also review your note and follow up personally within 2-4 hours.
@@ -636,7 +787,7 @@ export const Contact: React.FC = () => {
                 )}
               </form>
             </div>
-          </div>
+          </motion.div>
         </div>
       </div>
     </section>

@@ -33,7 +33,7 @@ export const PERSONAL_INFO = {
     instagramSecondary: 'https://www.instagram.com/the_exe_0/',
     facebook: 'https://facebook.com',
     googleChat: 'https://chat.google.com/',
-    linkedin: 'https://linkedin.com',
+    linkedin: 'https://www.linkedin.com/in/muhammed-sinank-582612449/',
     x: 'https://x.com',
     whatsapp: 'https://wa.me/919061814655',
   },

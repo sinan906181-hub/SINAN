@@ -235,7 +235,7 @@ export const AvailabilityStatusManager: React.FC<AvailabilityStatusManagerProps>
             <h3 className="font-display font-bold text-base text-white flex items-center gap-2">
               <span>Live Contact Availability Status</span>
               <span
-                className={`text-[10px] font-mono-code px-2 py-0.5 rounded-full border font-semibold ${activeStyle.badge}`}
+                className={`text-[10px] font-mono-code px-2 py-0.5 rounded-full border font-semibold transition-colors duration-200 ${activeStyle.badge}`}
               >
                 {activeStatus?.badgeText}
               </span>

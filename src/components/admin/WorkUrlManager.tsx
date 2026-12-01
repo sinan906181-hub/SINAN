@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   Link2,
   Plus,
@@ -312,18 +313,24 @@ export const WorkUrlManager: React.FC<WorkUrlManagerProps> = ({ onToast }) => {
         </div>
       ) : (
         <div className="space-y-3">
-          {items.map((item) => {
-            const isEditing = editingId === item.id;
+          <AnimatePresence initial={false}>
+            {items.map((item) => {
+              const isEditing = editingId === item.id;
 
-            return (
-              <div
-                key={item.id}
-                className={`p-4 rounded-2xl border transition-colors ${
-                  item.enabled
-                    ? 'bg-white/[0.02] border-white/10 hover:border-[#a3e635]/35'
-                    : 'bg-white/[0.01] border-white/5 opacity-70'
-                }`}
-              >
+              return (
+                <motion.div
+                  key={item.id}
+                  layout
+                  initial={{ opacity: 0, y: 10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={{ opacity: 0, y: -6 }}
+                  transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                  className={`p-4 rounded-2xl border transition-colors ${
+                    item.enabled
+                      ? 'bg-white/[0.02] border-white/10 hover:border-[#a3e635]/35'
+                      : 'bg-white/[0.01] border-white/5 opacity-70'
+                  }`}
+                >
                 {isEditing ? (
                   <div className="space-y-3">
                     <div className="flex items-center justify-between">
@@ -524,9 +531,10 @@ export const WorkUrlManager: React.FC<WorkUrlManagerProps> = ({ onToast }) => {
                     </div>
                   </div>
                 )}
-              </div>
-            );
-          })}
+                </motion.div>
+              );
+            })}
+          </AnimatePresence>
         </div>
       )}
     </div>

@@ -1,4 +1,4 @@
-import React, { useState, useRef, useEffect } from 'react';
+import React, { useState, useRef } from 'react';
 import { motion } from 'motion/react';
 import {
   Mail,
@@ -9,8 +9,6 @@ import {
   CheckCircle2,
   Copy,
   Check,
-  MapPin,
-  Clock,
   ExternalLink,
   Youtube,
   Instagram,
@@ -26,55 +24,9 @@ import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
 import { db } from '../firebase';
 import { collection, addDoc, updateDoc, doc, serverTimestamp } from 'firebase/firestore';
-import { ContactInquiry, NotificationItem, ActivityLog, ChatTurn, AvailabilityStatusItem } from '../types/admin';
+import { ContactInquiry, NotificationItem, ActivityLog, ChatTurn } from '../types/admin';
 import { requestAiAutoReply } from '../utils/aiReplyService';
-import { getActiveAvailabilityStatus, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
 import { Magnetic } from './Magnetic';
-
-const STATUS_CARD_THEMES: Record<
-  AvailabilityStatusItem['badgeColor'],
-  {
-    glow: string;
-    borderHover: string;
-    ping: string;
-    dot: string;
-    badge: string;
-    icon: string;
-  }
-> = {
-  lime: {
-    glow: 'bg-[#a3e635]/10',
-    borderHover: 'hover:border-[#a3e635]/40',
-    ping: 'bg-[#a3e635]',
-    dot: 'bg-[#a3e635]',
-    badge: 'text-[#a3e635] bg-[#a3e635]/15 border-[#a3e635]/30',
-    icon: 'text-[#a3e635]',
-  },
-  amber: {
-    glow: 'bg-amber-400/10',
-    borderHover: 'hover:border-amber-400/40',
-    ping: 'bg-amber-400',
-    dot: 'bg-amber-400',
-    badge: 'text-amber-300 bg-amber-400/15 border-amber-400/30',
-    icon: 'text-amber-400',
-  },
-  rose: {
-    glow: 'bg-rose-400/10',
-    borderHover: 'hover:border-rose-400/40',
-    ping: 'bg-rose-400',
-    dot: 'bg-rose-400',
-    badge: 'text-rose-300 bg-rose-400/15 border-rose-400/30',
-    icon: 'text-rose-400',
-  },
-  sky: {
-    glow: 'bg-sky-400/10',
-    borderHover: 'hover:border-sky-400/40',
-    ping: 'bg-sky-400',
-    dot: 'bg-sky-400',
-    badge: 'text-sky-300 bg-sky-400/15 border-sky-400/30',
-    icon: 'text-sky-400',
-  },
-};
 
 export const Contact: React.FC = () => {
   const [formData, setFormData] = useState({
@@ -88,18 +40,7 @@ export const Contact: React.FC = () => {
   const [lastSubmittedEmail, setLastSubmittedEmail] = useState<string>('');
   const [submitError, setSubmitError] = useState<string | null>(null);
   const [copiedField, setCopiedField] = useState<string | null>(null);
-  const [activeStatus, setActiveStatus] = useState<AvailabilityStatusItem>(getActiveAvailabilityStatus);
   const formRef = useRef<HTMLFormElement>(null);
-
-  useEffect(() => {
-    const handleStatusUpdate = () => {
-      setActiveStatus(getActiveAvailabilityStatus());
-    };
-    window.addEventListener(PORTFOLIO_UPDATED_EVENT, handleStatusUpdate);
-    return () => window.removeEventListener(PORTFOLIO_UPDATED_EVENT, handleStatusUpdate);
-  }, []);
-
-  const statusTheme = STATUS_CARD_THEMES[activeStatus.badgeColor || 'lime'];
 
   const serviceOptions = [
     'Full-Stack Web Development',
@@ -283,77 +224,64 @@ export const Contact: React.FC = () => {
       className="py-20 sm:py-32 px-4 sm:px-6 lg:px-12 relative bg-[#050507] text-white overflow-hidden border-t border-white/[0.08]"
     >
       {/* Background ambient lighting */}
-      <div className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#a3e635]/5 rounded-full blur-[200px] pointer-events-none -z-10" />
+      <motion.div
+        animate={{ scale: [1, 1.07, 1], opacity: [0.45, 0.72, 0.45] }}
+        transition={{ duration: 7, repeat: Infinity, ease: 'easeInOut' }}
+        className="absolute top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[800px] h-[800px] bg-[#a3e635]/6 rounded-full blur-[200px] pointer-events-none -z-10"
+      />
 
       <div className="max-w-7xl mx-auto">
-        {/* Section Headline */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.7, ease: [0.22, 1, 0.36, 1] }}
-          className="text-center max-w-4xl mx-auto mb-16 sm:mb-20"
-        >
-          <div className="inline-flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-4 px-4 py-1.5 rounded-full bg-[#a3e635]/10 border border-[#a3e635]/20 shadow-[0_0_20px_rgba(163,230,53,0.15)]">
+        {/* Section Headline: Word-by-Word Cinematic Reveal */}
+        <div className="text-center max-w-4xl mx-auto mb-16 sm:mb-20">
+          <motion.div
+            initial={{ opacity: 0, y: 16 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.55, ease: [0.22, 1, 0.36, 1] }}
+            className="inline-flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-4 px-4 py-1.5 rounded-full bg-[#a3e635]/10 border border-[#a3e635]/20 shadow-[0_0_20px_rgba(163,230,53,0.15)]"
+          >
             <span className="w-2 h-2 rounded-full bg-[#a3e635] animate-pulse" />
             <span>#05 // INITIATE TRANSMISSION</span>
-          </div>
+          </motion.div>
 
-          <h2 className="font-display text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-white leading-[0.95] drop-shadow-[0_0_40px_rgba(163,230,53,0.15)]">
-            LET'S CREATE SOMETHING <span className="text-transparent bg-clip-text bg-gradient-to-r from-[#a3e635] via-[#d4f83a] to-[#84cc16]">GREAT.</span>
+          <h2 className="font-display text-4xl sm:text-6xl md:text-7xl lg:text-8xl font-black uppercase tracking-tight text-white leading-[0.95] drop-shadow-[0_0_40px_rgba(163,230,53,0.15)] flex flex-wrap justify-center gap-x-3 sm:gap-x-5 gap-y-1.5">
+            {["LET'S", 'CREATE', 'SOMETHING', 'GREAT.'].map((word, wIdx) => (
+              <motion.span
+                key={word}
+                initial={{ opacity: 0, y: 28, filter: 'blur(8px)', clipPath: 'inset(0 0 22% 0)' }}
+                whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)', clipPath: 'inset(0 0 0% 0)' }}
+                viewport={{ once: true, amount: 0.15 }}
+                transition={{
+                  duration: 0.68,
+                  delay: wIdx * 0.085,
+                  ease: [0.22, 1, 0.36, 1],
+                }}
+                className={
+                  word === 'GREAT.'
+                    ? 'inline-block text-transparent bg-clip-text bg-gradient-to-r from-[#a3e635] via-[#d4f83a] to-[#84cc16] drop-shadow-[0_0_28px_rgba(163,230,53,0.35)] will-change-transform'
+                    : 'inline-block text-white will-change-transform'
+                }
+              >
+                {word}
+              </motion.span>
+            ))}
           </h2>
 
-          <p className="mt-6 text-white/75 text-sm sm:text-base md:text-lg font-sans max-w-2xl mx-auto leading-relaxed">
+          <motion.p
+            initial={{ opacity: 0, y: 18, filter: 'blur(4px)' }}
+            whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.65, delay: 0.32, ease: [0.22, 1, 0.36, 1] }}
+            className="mt-6 text-white/75 text-sm sm:text-base md:text-lg font-sans max-w-2xl mx-auto leading-relaxed"
+          >
             Have a project in mind, an inquiry, or looking to scale your brand? Send a message and let's craft something unforgettable.
-          </p>
-        </motion.div>
+          </motion.p>
+        </div>
 
         {/* 2-Column Contact Suite */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-14 items-start">
-          {/* Left Column: Direct Verified Channels & Status */}
+          {/* Left Column: Direct Verified Channels */}
           <div className="lg:col-span-5 space-y-6">
-            {/* Live Availability Badge Card */}
-            <motion.div
-              initial={{ opacity: 0, y: 22 }}
-              whileInView={{ opacity: 1, y: 0 }}
-              viewport={{ once: true, amount: 0.08 }}
-              transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-              className={`p-6 sm:p-7 rounded-3xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.12] ${statusTheme.borderHover} transition-[border-color,box-shadow] duration-500 shadow-xl relative overflow-hidden group`}
-            >
-              <div className={`absolute top-0 right-0 w-32 h-32 ${statusTheme.glow} rounded-full blur-3xl pointer-events-none`} />
-
-              <div className="flex items-center justify-between gap-2 mb-4">
-                <div className="flex items-center gap-2.5">
-                  <span className="relative flex h-3 w-3 shrink-0">
-                    <span className={`animate-ping absolute inline-flex h-full w-full rounded-full ${statusTheme.ping} opacity-75`}></span>
-                    <span className={`relative inline-flex rounded-full h-3 w-3 ${statusTheme.dot}`}></span>
-                  </span>
-                  <span className="font-mono-code text-xs font-bold text-white uppercase tracking-wider">
-                    {activeStatus.headerLabel}
-                  </span>
-                </div>
-                <span className={`text-[11px] font-mono-code px-2.5 py-0.5 rounded-full border font-semibold shrink-0 ${statusTheme.badge}`}>
-                  {activeStatus.badgeText}
-                </span>
-              </div>
-
-              <div className="space-y-2.5 text-xs font-mono-code text-white/70">
-                <div className="flex items-center gap-2.5">
-                  <MapPin className={`w-4 h-4 ${statusTheme.icon} shrink-0`} />
-                  <span className="text-white font-medium">{activeStatus.locationText}</span>
-                </div>
-                <div className="flex items-center gap-2.5">
-                  <Clock className={`w-4 h-4 ${statusTheme.icon} shrink-0`} />
-                  <span>{activeStatus.responseTimeText}</span>
-                </div>
-                {activeStatus.note && (
-                  <div className="pt-1.5 mt-1.5 border-t border-white/[0.06] text-[11px] text-white/75 leading-relaxed">
-                    {activeStatus.note}
-                  </div>
-                )}
-              </div>
-            </motion.div>
-
             {/* Direct Connect Buttons */}
             <div className="space-y-3">
               <motion.div
@@ -372,7 +300,8 @@ export const Contact: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.5, delay: 0.12, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-[border-color,box-shadow] duration-300 shadow-md"
+                whileHover={{ y: -3 }}
+                className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 hover:shadow-[0_8px_28px_rgba(163,230,53,0.08)] transition-[border-color,box-shadow] duration-300 shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#a3e635]/10 text-[#a3e635] flex items-center justify-center">
@@ -407,7 +336,8 @@ export const Contact: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.5, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 transition-[border-color,box-shadow] duration-300 shadow-md"
+                whileHover={{ y: -3 }}
+                className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-[#a3e635]/50 hover:shadow-[0_8px_28px_rgba(163,230,53,0.08)] transition-[border-color,box-shadow] duration-300 shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-[#25D366]/10 text-[#25D366] flex items-center justify-center">
@@ -455,7 +385,8 @@ export const Contact: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.5, delay: 0.24, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-500/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+                whileHover={{ y: -3 }}
+                className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-500/40 hover:shadow-[0_8px_24px_rgba(239,68,68,0.08)] transition-[border-color,box-shadow] duration-300 shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-red-500/10 text-red-400 flex items-center justify-center">
@@ -490,7 +421,8 @@ export const Contact: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.5, delay: 0.3, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-pink-500/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+                whileHover={{ y: -3 }}
+                className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-pink-500/40 hover:shadow-[0_8px_24px_rgba(236,72,153,0.08)] transition-[border-color,box-shadow] duration-300 shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-pink-500/10 text-pink-400 flex items-center justify-center">
@@ -525,7 +457,8 @@ export const Contact: React.FC = () => {
                 whileInView={{ opacity: 1, y: 0 }}
                 viewport={{ once: true, amount: 0.08 }}
                 transition={{ duration: 0.5, delay: 0.36, ease: [0.22, 1, 0.36, 1] }}
-                className="flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-600/40 transition-[border-color,box-shadow] duration-300 shadow-md"
+                whileHover={{ y: -3 }}
+                className="group flex items-center justify-between p-4 rounded-2xl bg-gradient-to-b from-[#0e131b] to-[#07090e] border border-white/[0.1] hover:border-red-600/40 hover:shadow-[0_8px_24px_rgba(220,38,38,0.08)] transition-[border-color,box-shadow] duration-300 shadow-md"
               >
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-red-600/10 text-red-500 flex items-center justify-center">

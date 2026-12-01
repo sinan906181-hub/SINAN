@@ -39,6 +39,7 @@ export const Footer: React.FC<FooterProps> = ({ onOpenAdmin }) => {
     { href: '#hero', label: 'Home' },
     { href: '#about', label: 'About' },
     { href: '#services', label: 'Services' },
+    { href: '#projects', label: 'Projects' },
     { href: '#skills', label: 'Skills' },
     { href: '#contact', label: 'Contact' },
   ];

@@ -49,15 +49,21 @@ export const Navbar: React.FC<NavbarProps> = ({
     { id: 'hero', num: '01', label: 'HOME' },
     { id: 'about', num: '02', label: 'ABOUT' },
     { id: 'services', num: '03', label: 'SERVICES' },
-    { id: 'skills', num: '04', label: 'SKILLS' },
-    { id: 'contact', num: '05', label: 'CONTACT' },
+    { id: 'projects', num: '04', label: 'PROJECTS' },
+    { id: 'skills', num: '05', label: 'SKILLS' },
+    { id: 'contact', num: '06', label: 'CONTACT' },
   ];
 
   useEffect(() => {
     const handleScroll = () => {
       setIsScrolled(window.scrollY > 20);
 
-      // Section spy
+      // Section spy (with reliable bottom-of-page detection for Contact)
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 60) {
+        setActiveSection('contact');
+        return;
+      }
+
       const sections = navLinks.map((link) => document.getElementById(link.id));
       const scrollPosition = window.scrollY + 250;
 
@@ -98,6 +104,8 @@ export const Navbar: React.FC<NavbarProps> = ({
     const el = document.getElementById(id);
     if (el) {
       el.scrollIntoView({ behavior: 'smooth' });
+    } else if (id === 'projects') {
+      document.getElementById('services')?.scrollIntoView({ behavior: 'smooth' });
     }
   };
 
@@ -177,7 +185,7 @@ export const Navbar: React.FC<NavbarProps> = ({
             </button>
 
             {/* Hire Me / Let's Talk CTA */}
-            <Magnetic strength={0.18}>
+            <Magnetic strength={0.22}>
               <button
                 id="nav-cta-btn"
                 onClick={() => scrollTo('contact')}
@@ -284,10 +292,10 @@ export const Navbar: React.FC<NavbarProps> = ({
                 </motion.div>
               </div>
 
-              {/* 2. Main Navigation: Vertical Numbered Links (01 HOME - 05 CONTACT) */}
+              {/* 2. Main Navigation: Vertical Numbered Links (01 HOME - 06 CONTACT) */}
               <nav
                 aria-label="Main Mobile Navigation"
-                className="relative z-10 my-auto flex flex-col gap-1.5 sm:gap-2.5 py-2"
+                className="relative z-10 my-auto flex flex-col gap-1 sm:gap-2 py-1"
               >
                 {navLinks.map((link, idx) => {
                   const isActive = activeSection === link.id;
@@ -305,7 +313,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                       }}
                       whileTap={{ scale: 0.98 }}
                       onClick={() => scrollTo(link.id)}
-                      className="relative w-full px-5 py-2.5 sm:py-3.5 rounded-full flex items-center gap-4 text-left transition-colors duration-200 cursor-pointer group overflow-hidden"
+                      className="relative w-full px-5 py-2 sm:py-3 rounded-full flex items-center gap-4 text-left transition-colors duration-200 cursor-pointer group overflow-hidden"
                     >
                       {isActive && (
                         <motion.span
@@ -338,7 +346,7 @@ export const Navbar: React.FC<NavbarProps> = ({
                           />
                         )}
                         <span
-                          className={`font-display font-black uppercase tracking-wide text-[24px] sm:text-[28px] leading-none transition-transform duration-200 group-hover:translate-x-1 ${
+                          className={`font-display font-black uppercase tracking-wide text-[22px] sm:text-[26px] leading-none transition-transform duration-200 group-hover:translate-x-1 ${
                             isActive
                               ? 'text-[#b4f82e] drop-shadow-[0_0_14px_rgba(163,230,53,0.35)]'
                               : 'text-white group-hover:text-[#b4f82e]'

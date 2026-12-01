@@ -45,6 +45,8 @@ const getSkillIcon = (iconName: string): React.FC<{ className?: string }> => {
       return Terminal;
     case 'Boxes':
       return Boxes;
+    case 'Sparkles':
+      return Sparkles;
     default:
       return Code2;
   }
@@ -98,46 +100,75 @@ export const Skills: React.FC = () => {
       <div className="absolute bottom-1/4 left-1/4 w-[500px] h-[500px] bg-[#a3e635]/4 rounded-full blur-[170px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto">
-        {/* Section Header with Blur-to-Sharp Reveal */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-10 mb-14"
-        >
-          <div>
-            <div className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3">
-              <span>#04</span>
-              <span className="text-white/40">//</span>
-              <span>TECHNICAL &amp; CREATIVE MATRIX</span>
+        {/* Section Header with Word-by-Word Reveal & Animated Hairline */}
+        <div className="relative pb-10 mb-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3"
+              >
+                <span>#04</span>
+                <span className="text-white/40">//</span>
+                <span>TECHNICAL &amp; CREATIVE MATRIX</span>
+              </motion.div>
+              <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none flex flex-wrap gap-x-3.5 sm:gap-x-5">
+                {['SKILLS', '&', 'ARSENAL.'].map((word, wIdx) => (
+                  <motion.span
+                    key={word}
+                    initial={{ opacity: 0, y: 24, filter: 'blur(7px)' }}
+                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{ duration: 0.6, delay: wIdx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className={`inline-block will-change-transform ${
+                      word === 'ARSENAL.' ? 'text-[#a3e635]' : 'text-white'
+                    }`}
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+              </h2>
             </div>
-            <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none">
-              SKILLS &amp; <span className="text-[#a3e635]">ARSENAL.</span>
-            </h2>
+
+            {/* Category Filter Tabs */}
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.5, delay: 0.16 }}
+              className="flex flex-wrap items-center gap-2"
+            >
+              {categories.map((cat) => (
+                <button
+                  key={cat}
+                  onClick={() => {
+                    soundManager.playClick();
+                    setActiveCategory(cat);
+                  }}
+                  className={`px-4 py-2 rounded-full font-mono-code text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer active:scale-[0.97] ${
+                    activeCategory === cat
+                      ? 'bg-[#a3e635] text-slate-950 font-bold shadow-md shadow-[#a3e635]/25 scale-105'
+                      : 'bg-white/[0.04] text-white/70 hover:text-white hover:bg-white/10 border border-white/[0.06]'
+                  }`}
+                  data-cursor="button"
+                >
+                  {cat}
+                </button>
+              ))}
+            </motion.div>
           </div>
 
-          {/* Category Filter Tabs */}
-          <div className="flex flex-wrap items-center gap-2">
-            {categories.map((cat) => (
-              <button
-                key={cat}
-                onClick={() => {
-                  soundManager.playClick();
-                  setActiveCategory(cat);
-                }}
-                className={`px-4 py-2 rounded-full font-mono-code text-xs uppercase tracking-wider transition-all duration-200 cursor-pointer active:scale-[0.97] ${
-                  activeCategory === cat
-                    ? 'bg-[#a3e635] text-slate-950 font-bold shadow-md shadow-[#a3e635]/25 scale-105'
-                    : 'bg-white/[0.04] text-white/70 hover:text-white hover:bg-white/10 border border-white/[0.06]'
-                }`}
-                data-cursor="button"
-              >
-                {cat}
-              </button>
-            ))}
-          </div>
-        </motion.div>
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.08] origin-left will-change-transform"
+          />
+        </div>
 
         {/* Staggered Skills Grid with Animated Proficiency Trackers */}
         <motion.div layout className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">

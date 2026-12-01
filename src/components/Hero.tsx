@@ -308,10 +308,35 @@ export const Hero: React.FC<HeroProps> = ({ revealReady = true, onExploreWork, o
 
               <div className="font-mono-code text-xs sm:text-sm text-white/60 flex items-center gap-2">
                 <span>Focus:</span>
-                <span className="text-[#a3e635] font-semibold bg-[#a3e635]/10 px-2 py-0.5 rounded border border-[#a3e635]/20">
+                <motion.span
+                  animate={
+                    prefersReducedMotion
+                      ? undefined
+                      : {
+                          boxShadow:
+                            roles[roleIndex] === 'AI Systems Builder'
+                              ? [
+                                  '0 0 12px rgba(163,230,53,0.28)',
+                                  '0 0 26px rgba(163,230,53,0.6)',
+                                  '0 0 12px rgba(163,230,53,0.28)',
+                                ]
+                              : [
+                                  '0 0 8px rgba(163,230,53,0.14)',
+                                  '0 0 18px rgba(163,230,53,0.34)',
+                                  '0 0 8px rgba(163,230,53,0.14)',
+                                ],
+                          borderColor:
+                            roles[roleIndex] === 'AI Systems Builder'
+                              ? 'rgba(163,230,53,0.55)'
+                              : 'rgba(163,230,53,0.26)',
+                        }
+                  }
+                  transition={{ duration: 2.6, repeat: Infinity, ease: 'easeInOut' }}
+                  className="text-[#a3e635] font-semibold bg-[#a3e635]/10 px-2.5 py-0.5 rounded border border-[#a3e635]/25 transition-colors"
+                >
                   {currentText}
                   <span className="inline-block w-1.5 h-3 ml-1 bg-[#a3e635] animate-pulse align-middle" />
-                </span>
+                </motion.span>
               </div>
             </motion.div>
           </motion.div>
@@ -482,14 +507,18 @@ export const Hero: React.FC<HeroProps> = ({ revealReady = true, onExploreWork, o
           <span className="text-[9px] tracking-[0.25em] uppercase font-mono-code text-white/40 group-hover:text-[#a3e635] transition-colors">
             SCROLL
           </span>
-          <div className="w-4 h-7 rounded-full border border-white/30 group-hover:border-[#a3e635] flex items-start justify-center p-1 transition-colors">
+          <motion.div
+            animate={prefersReducedMotion ? undefined : { y: [0, -3, 0] }}
+            transition={{ repeat: Infinity, duration: 2.4, ease: 'easeInOut' }}
+            className="w-4 h-7 rounded-full border border-white/30 group-hover:border-[#a3e635] flex items-start justify-center p-1 transition-colors"
+          >
             {/* Small green dot moving vertically continuously */}
             <motion.div
               animate={{ y: [0, 10, 0] }}
               transition={{ repeat: Infinity, duration: 1.5, ease: 'easeInOut' }}
               className="w-1.5 h-1.5 rounded-full bg-[#a3e635] shadow-[0_0_6px_#a3e635]"
             />
-          </div>
+          </motion.div>
         </button>
 
         {/* Right Sub-Nav Anchor: SERVICES → with sliding arrow animation on hover */}

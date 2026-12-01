@@ -157,6 +157,8 @@ export const AdminSkillsTab: React.FC<AdminSkillsTabProps> = ({ onToast }) => {
         return <Video className="w-5 h-5 text-rose-400" />;
       case 'Cpu':
         return <Cpu className="w-5 h-5 text-sky-400" />;
+      case 'Sparkles':
+        return <Sparkles className="w-5 h-5 text-[#a3e635]" />;
       default:
         return <Code2 className="w-5 h-5 text-amber-400" />;
     }

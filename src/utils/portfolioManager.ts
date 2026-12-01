@@ -251,6 +251,30 @@ export const DEFAULT_SKILLS: AdminSkillItem[] = [
     iconName: 'Cpu',
     featured: true,
   },
+  {
+    id: 'sk-8',
+    name: 'Motion Design',
+    category: 'Motion',
+    experience: 'Kinetic Craft',
+    desc: 'Creating smooth animations, transitions, visual effects, and interactive motion experiences.',
+    tag: '#Motion',
+    level: 88,
+    tools: ['After Effects', 'Framer Motion', 'Lottie', 'GSAP'],
+    iconName: 'Sparkles',
+    featured: true,
+  },
+  {
+    id: 'sk-9',
+    name: 'Graphic Design',
+    category: 'Design',
+    experience: 'Visual Craft',
+    desc: 'Brand identity, social media visuals, posters, thumbnails, and modern visual compositions.',
+    tag: '#Design',
+    level: 90,
+    tools: ['Photoshop', 'Illustrator', 'Figma', 'Canva Pro'],
+    iconName: 'Palette',
+    featured: true,
+  },
 ];
 
 export const DEFAULT_AVAILABILITY_STATUS: AvailabilityStatusConfig = {
@@ -461,13 +485,35 @@ export const saveAboutData = (about: Partial<AdminAboutData>): void => {
   syncToCloud('about', updated);
 };
 
+const KEY_SKILLS_SEED_V2 = 'sinan_skills_seed_v2';
+
+const mergeMissingSeedSkills = (list: AdminSkillItem[]): AdminSkillItem[] => {
+  const seedIds = ['sk-8', 'sk-9'];
+  const existingNames = new Set(list.map((s) => s.name.trim().toLowerCase()));
+  const existingIds = new Set(list.map((s) => s.id));
+  const additions = DEFAULT_SKILLS.filter(
+    (s) => seedIds.includes(s.id) && !existingIds.has(s.id) && !existingNames.has(s.name.trim().toLowerCase())
+  );
+  return additions.length > 0 ? [...list, ...additions] : list;
+};
+
 export const getSkills = (): AdminSkillItem[] => {
   if (typeof window === 'undefined') return DEFAULT_SKILLS;
   try {
     const raw = localStorage.getItem(KEY_SKILLS);
     if (raw) {
       const parsed = JSON.parse(raw);
-      if (Array.isArray(parsed) && parsed.length > 0) return parsed;
+      if (Array.isArray(parsed) && parsed.length > 0) {
+        if (localStorage.getItem(KEY_SKILLS_SEED_V2) !== '1') {
+          const merged = mergeMissingSeedSkills(parsed);
+          localStorage.setItem(KEY_SKILLS_SEED_V2, '1');
+          if (merged.length !== parsed.length) {
+            localStorage.setItem(KEY_SKILLS, JSON.stringify(merged));
+          }
+          return merged;
+        }
+        return parsed;
+      }
     }
   } catch (e) {
     console.warn('Error reading skills:', e);
@@ -650,7 +696,19 @@ export const initPortfolioCloudSync = () => {
           const cloudData = snap.data()?.data;
           if (cloudData) {
             const storageKey = `sinan_admin_${key === 'website' ? 'website_settings' : key}`;
-            localStorage.setItem(storageKey, JSON.stringify(cloudData));
+            if (key === 'skills' && Array.isArray(cloudData)) {
+              const cloudSeedKey = 'sinan_skills_cloud_seed_v2';
+              if (localStorage.getItem(cloudSeedKey) !== '1') {
+                const merged = mergeMissingSeedSkills(cloudData);
+                localStorage.setItem(cloudSeedKey, '1');
+                localStorage.setItem(KEY_SKILLS_SEED_V2, '1');
+                localStorage.setItem(storageKey, JSON.stringify(merged));
+              } else {
+                localStorage.setItem(storageKey, JSON.stringify(cloudData));
+              }
+            } else {
+              localStorage.setItem(storageKey, JSON.stringify(cloudData));
+            }
             if (key === 'appearance') {
               applyAppearanceToDOM(cloudData);
             }

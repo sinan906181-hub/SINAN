@@ -85,6 +85,8 @@ const ServiceRowCard: React.FC<ServiceRowProps> = ({
   const smoothY = useSpring(relY, { stiffness: 220, damping: 24 });
   const rotateX = useTransform(smoothY, [-0.5, 0.5], isMobile || prefersReducedMotion ? [0, 0] : [2.4, -2.4]);
   const rotateY = useTransform(smoothX, [-0.5, 0.5], isMobile || prefersReducedMotion ? [0, 0] : [-2.4, 2.4]);
+  const imgX = useTransform(smoothX, [-0.5, 0.5], isMobile || prefersReducedMotion ? [0, 0] : [-7, 7]);
+  const imgY = useTransform(smoothY, [-0.5, 0.5], isMobile || prefersReducedMotion ? [0, 0] : [-5, 5]);
 
   const handleMouseMove = (e: React.MouseEvent<HTMLDivElement>) => {
     if (isMobile || prefersReducedMotion || !cardRef.current) return;
@@ -256,14 +258,15 @@ const ServiceRowCard: React.FC<ServiceRowProps> = ({
                   transition={{ duration: 0.45, ease: [0.22, 1, 0.36, 1] }}
                   className="relative w-full max-w-[240px] aspect-[16/10] rounded-xl overflow-hidden border border-[#a3e635]/40 shadow-lg shadow-[#a3e635]/10"
                 >
-                  <img
+                  <motion.img
                     src={service.image}
                     alt={`${service.title} - Hafiz Muhammed Sinan K | Sinan Creative Portfolio`}
                     loading="lazy"
                     decoding="async"
                     width={240}
                     height={150}
-                    className="w-full h-full object-cover filter contrast-[1.1] transition-transform duration-700 group-hover:scale-105"
+                    style={{ x: imgX, y: imgY }}
+                    className="w-full h-full object-cover filter contrast-[1.1] scale-105 transition-transform duration-700 group-hover:scale-110 will-change-transform"
                   />
                   <div className="absolute inset-0 bg-gradient-to-t from-black/80 via-transparent to-transparent" />
                   <div className="absolute bottom-2 left-2 right-2 text-[10px] font-mono-code text-[#a3e635] flex items-center gap-1">
@@ -316,29 +319,58 @@ export const ServicesSection: React.FC = () => {
       <div className="absolute top-1/2 right-1/4 w-[600px] h-[600px] bg-[#a3e635]/4 rounded-full blur-[180px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-12">
-        {/* Section Header with Blur-to-Sharp & Clip Reveal */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="mb-16 sm:mb-20 flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-10"
-        >
-          <div>
-            <div className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3">
-              <span>#03</span>
-              <span className="text-white/40">//</span>
-              <span>SERVICES &amp; DISCIPLINE</span>
+        {/* Section Header with Word-by-Word Blur-to-Sharp & Animated Hairline */}
+        <div className="relative mb-16 sm:mb-20 pb-10">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3"
+              >
+                <span>#03</span>
+                <span className="text-white/40">//</span>
+                <span>SERVICES &amp; DISCIPLINE</span>
+              </motion.div>
+              <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none flex flex-wrap gap-x-3.5 sm:gap-x-5">
+                {['WHAT', 'I', 'CREATE.'].map((word, wIdx) => (
+                  <motion.span
+                    key={word}
+                    initial={{ opacity: 0, y: 24, filter: 'blur(7px)' }}
+                    whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                    viewport={{ once: true, amount: 0.1 }}
+                    transition={{ duration: 0.6, delay: wIdx * 0.08, ease: [0.22, 1, 0.36, 1] }}
+                    className={`inline-block will-change-transform ${
+                      word === 'CREATE.' ? 'text-[#a3e635]' : 'text-white'
+                    }`}
+                  >
+                    {word}
+                  </motion.span>
+                ))}
+              </h2>
             </div>
-            <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none">
-              WHAT I <span className="text-[#a3e635]">CREATE.</span>
-            </h2>
+
+            <motion.p
+              initial={{ opacity: 0, y: 16 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.6, delay: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="text-white/60 text-xs sm:text-sm font-mono-code max-w-sm"
+            >
+              Tailored creative engineering for ambitious products, modern founders, and content creators.
+            </motion.p>
           </div>
 
-          <p className="text-white/60 text-xs sm:text-sm font-mono-code max-w-sm">
-            Tailored creative engineering for ambitious products, modern founders, and content creators.
-          </p>
-        </motion.div>
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.08] origin-left will-change-transform"
+          />
+        </div>
 
         {/* Interactive Services List */}
         <div className="divide-y divide-white/[0.08]">

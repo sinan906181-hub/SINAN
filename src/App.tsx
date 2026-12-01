@@ -1,7 +1,6 @@
-import React, { useState, useEffect, useCallback } from 'react';
+import React, { useState, useEffect, useLayoutEffect } from 'react';
 import { MotionConfig, AnimatePresence, motion } from 'motion/react';
 import { ThemeProvider } from './context/ThemeContext';
-import { PageLoader } from './components/PageLoader';
 import { CustomCursor } from './components/CustomCursor';
 import { BackgroundAtmosphere } from './components/BackgroundAtmosphere';
 import { Navbar } from './components/Navbar';
@@ -39,13 +38,6 @@ function PortfolioApp() {
   const [isResumeOpen, setIsResumeOpen] = useState(false);
   const [isCommandPaletteOpen, setIsCommandPaletteOpen] = useState(false);
   const [isAdminPortalOpen, setIsAdminPortalOpen] = useState(false);
-  const [introDone, setIntroDone] = useState(false);
-  const [heroReady, setHeroReady] = useState(false);
-  const handleIntroReveal = useCallback(() => setHeroReady(true), []);
-  const handleIntroComplete = useCallback(() => {
-    setHeroReady(true);
-    setIntroDone(true);
-  }, []);
   const [adminShortcut, setAdminShortcut] = useState<AdminShortcutConfig>(getAdminShortcut);
   const adminShortcutRef = React.useRef<AdminShortcutConfig>(adminShortcut);
 
@@ -103,31 +95,61 @@ function PortfolioApp() {
     return () => window.removeEventListener('scroll', handleScroll);
   }, []);
 
-  // Handle direct landing, secret #admin / ?admin access & smooth anchor scrolling
+  // Enforce manual scroll restoration and top-of-Hero starting position on every load / refresh / bfcache restore
+  useLayoutEffect(() => {
+    if ('scrollRestoration' in window.history) {
+      window.history.scrollRestoration = 'manual';
+    }
+    const hash = (window.location.hash || '').toLowerCase();
+    if (hash && hash !== '#admin') {
+      window.history.replaceState(null, '', window.location.pathname + window.location.search);
+    }
+    window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+    document.documentElement.scrollTop = 0;
+    document.body.scrollTop = 0;
+  }, []);
+
   useEffect(() => {
-    const checkAdminQueryOrHash = () => {
+    const handlePageShow = (e: PageTransitionEvent) => {
+      if (e.persisted) {
+        if ('scrollRestoration' in window.history) {
+          window.history.scrollRestoration = 'manual';
+        }
+        window.scrollTo({ top: 0, left: 0, behavior: 'instant' as ScrollBehavior });
+      }
+    };
+    window.addEventListener('pageshow', handlePageShow);
+    return () => window.removeEventListener('pageshow', handlePageShow);
+  }, []);
+
+  // Handle direct #admin / ?admin access on load, and smooth anchor scrolling ONLY on post-load hashchange
+  useEffect(() => {
+    const checkInitialAdminAccess = () => {
       const hash = (window.location.hash || '').toLowerCase();
       const params = new URLSearchParams(window.location.search || '');
       if (hash === '#admin' || params.get('admin') !== null) {
         setIsAdminPortalOpen(true);
+      }
+    };
+
+    const handleHashChange = () => {
+      const hash = (window.location.hash || '').toLowerCase();
+      if (hash === '#admin') {
+        setIsAdminPortalOpen(true);
         return;
       }
-
       if (window.location.hash) {
         const hashId = window.location.hash.replace('#', '');
         const targetElem = document.getElementById(hashId);
         if (targetElem) {
-          const timer = setTimeout(() => {
-            targetElem.scrollIntoView({ behavior: 'smooth' });
-          }, 200);
-          return () => clearTimeout(timer);
+          targetElem.scrollIntoView({ behavior: 'smooth' });
         }
       }
     };
 
-    checkAdminQueryOrHash();
-    window.addEventListener('hashchange', checkAdminQueryOrHash);
-    return () => window.removeEventListener('hashchange', checkAdminQueryOrHash);
+    checkInitialAdminAccess();
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
   }, []);
 
   // Keyboard shortcuts:
@@ -239,16 +261,6 @@ function PortfolioApp() {
         {/* Global Subtle Ambient Motion Layer */}
         <BackgroundAtmosphere />
 
-        {/* Initial Page Load Reveal (Sibling outside any transformed wrapper) */}
-        <AnimatePresence>
-          {!introDone && (
-            <PageLoader
-              onReveal={handleIntroReveal}
-              onComplete={handleIntroComplete}
-            />
-          )}
-        </AnimatePresence>
-
         {/* Custom Cursor */}
         <CustomCursor />
 
@@ -271,20 +283,11 @@ function PortfolioApp() {
           }}
         />
 
-        {/* Main Content Flow (Cinematic center mask reveal synced with loader expansion) */}
-        <motion.main
-          initial={{ opacity: 0, clipPath: 'circle(14% at 50% 42%)' }}
-          animate={
-            heroReady
-              ? { opacity: 1, clipPath: 'circle(150% at 50% 42%)' }
-              : { opacity: 0, clipPath: 'circle(14% at 50% 42%)' }
-          }
-          transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
-          className="relative z-10"
-        >
+        {/* Main Content Flow */}
+        <main className="relative z-10">
         {/* 01: Hero Section */}
         <Hero
-          revealReady={heroReady}
+          revealReady={true}
           onExploreWork={() => scrollToSection('services')}
           onConnect={() => scrollToSection('contact')}
         />
@@ -312,7 +315,7 @@ function PortfolioApp() {
 
         {/* 05: Direct Contact Section */}
         <Contact />
-      </motion.main>
+      </main>
 
       {/* Footer */}
       <Footer

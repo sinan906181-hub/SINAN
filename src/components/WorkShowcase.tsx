@@ -4,6 +4,7 @@ import {
   AnimatePresence,
   useMotionValue,
   useSpring,
+  useTransform,
 } from 'motion/react';
 import { ExternalLink, Globe, ArrowUpRight } from 'lucide-react';
 import { WorkUrlItem } from '../types/admin';
@@ -48,6 +49,8 @@ const WorkProjectCard: React.FC<WorkProjectCardProps> = ({
   const magY = useMotionValue(0);
   const smoothX = useSpring(magX, { stiffness: 260, damping: 24, mass: 0.4 });
   const smoothY = useSpring(magY, { stiffness: 260, damping: 24, mass: 0.4 });
+  const imgX = useTransform(smoothX, [-12, 12], isMobile || prefersReducedMotion ? [0, 0] : [-5, 5]);
+  const imgY = useTransform(smoothY, [-12, 12], isMobile || prefersReducedMotion ? [0, 0] : [-4, 4]);
 
   const hasValidImage = Boolean(item.image) && isSafeHttpUrl(item.image!) && !hasFailedImage;
   const host = formatDisplayHost(item.url);
@@ -117,14 +120,15 @@ const WorkProjectCard: React.FC<WorkProjectCardProps> = ({
         className="relative aspect-[16/10] w-full overflow-hidden bg-gradient-to-br from-[#0e131d] via-[#090c12] to-[#050608] border-b border-white/[0.06]"
       >
         {hasValidImage ? (
-          <img
+          <motion.img
             src={item.image}
             alt={item.title}
             loading="lazy"
             decoding="async"
             referrerPolicy="no-referrer"
             onError={() => onImageError(item.id)}
-            className="w-full h-full object-cover transition-transform duration-700 ease-out group-hover:scale-105"
+            style={{ x: imgX, y: imgY }}
+            className="w-full h-full object-cover scale-[1.03] transition-transform duration-700 ease-out group-hover:scale-108 will-change-transform"
           />
         ) : (
           <div className="w-full h-full flex flex-col items-center justify-center gap-3 p-6 relative">
@@ -142,11 +146,17 @@ const WorkProjectCard: React.FC<WorkProjectCardProps> = ({
         <div className="absolute inset-0 bg-gradient-to-t from-[#0b0e14]/95 via-[#0b0e14]/20 to-transparent opacity-70 group-hover:opacity-90 transition-opacity duration-300 pointer-events-none" />
 
         <div className="absolute top-3.5 left-3.5 right-3.5 flex items-center justify-between gap-2 pointer-events-none">
-          <span className="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md text-[#a3e635] text-[11px] font-mono-code font-bold border border-white/15">
+          <motion.span
+            initial={{ opacity: 0, x: -10 }}
+            whileInView={{ opacity: 1, x: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.45, delay: Math.min(idx * 0.08, 0.25) + 0.1 }}
+            className="px-2.5 py-1 rounded-full bg-black/75 backdrop-blur-md text-[#a3e635] text-[11px] font-mono-code font-bold border border-white/15 group-hover:border-[#a3e635]/60 group-hover:shadow-[0_0_14px_rgba(163,230,53,0.3)] group-hover:-translate-y-0.5 transition-all duration-300 tabular-nums"
+          >
             #{String(idx + 1).padStart(2, '0')}
-          </span>
+          </motion.span>
           <span className="p-2 rounded-full bg-black/70 backdrop-blur-md text-white/80 group-hover:text-[#a3e635] group-hover:border-[#a3e635]/40 border border-white/15 transition-colors">
-            <ExternalLink className="w-3.5 h-3.5" />
+            <ExternalLink className="w-3.5 h-3.5 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform duration-300" />
           </span>
         </div>
       </motion.div>
@@ -232,29 +242,53 @@ export const WorkShowcase: React.FC = () => {
       <div className="absolute top-1/3 left-1/3 w-[560px] h-[560px] bg-[#a3e635]/5 rounded-full blur-[180px] pointer-events-none -z-10" />
 
       <div className="max-w-7xl mx-auto">
-        {/* Section Header */}
-        <motion.div
-          initial={{ opacity: 0, y: 24, filter: 'blur(6px)' }}
-          whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.65, ease: [0.22, 1, 0.36, 1] }}
-          className="flex flex-col md:flex-row md:items-end justify-between gap-6 border-b border-white/[0.08] pb-10 mb-14"
-        >
-          <div>
-            <div className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3">
-              <span>#WORK</span>
-              <span className="text-white/40">//</span>
-              <span>FEATURED PROJECTS &amp; LINKS</span>
+        {/* Section Header with Word-by-Word Reveal & Animated Hairline */}
+        <div className="relative pb-10 mb-14">
+          <div className="flex flex-col md:flex-row md:items-end justify-between gap-6">
+            <div>
+              <motion.div
+                initial={{ opacity: 0, y: 14 }}
+                whileInView={{ opacity: 1, y: 0 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.5, ease: [0.22, 1, 0.36, 1] }}
+                className="flex items-center gap-2 font-mono-code text-xs sm:text-sm text-[#a3e635] tracking-widest uppercase mb-3"
+              >
+                <span>#WORK</span>
+                <span className="text-white/40">//</span>
+                <span>FEATURED PROJECTS &amp; LINKS</span>
+              </motion.div>
+              <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none flex flex-wrap gap-x-3.5 sm:gap-x-5">
+                <motion.span
+                  initial={{ opacity: 0, y: 24, filter: 'blur(7px)' }}
+                  whileInView={{ opacity: 1, y: 0, filter: 'blur(0px)' }}
+                  viewport={{ once: true, amount: 0.1 }}
+                  transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+                  className="inline-block will-change-transform text-white"
+                >
+                  PROJECTS<span className="text-[#a3e635]">.</span>
+                </motion.span>
+              </h2>
             </div>
-            <h2 className="font-display text-4xl sm:text-6xl md:text-7xl font-black uppercase tracking-tight text-white leading-none">
-              SELECTED <span className="text-[#a3e635]">WORK.</span>
-            </h2>
+
+            <motion.div
+              initial={{ opacity: 0, y: 14 }}
+              whileInView={{ opacity: 1, y: 0 }}
+              viewport={{ once: true, amount: 0.1 }}
+              transition={{ duration: 0.5, delay: 0.18 }}
+              className="font-mono-code text-xs text-white/50 tracking-wider tabular-nums"
+            >
+              LIVE RELEASES ({enabledWorks.length})
+            </motion.div>
           </div>
 
-          <div className="font-mono-code text-xs text-white/50 tracking-wider">
-            LIVE RELEASES ({enabledWorks.length})
-          </div>
-        </motion.div>
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.08] origin-left will-change-transform"
+          />
+        </div>
 
         {/* Responsive Interactive Work Cards Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6 sm:gap-8">

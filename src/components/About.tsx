@@ -1,11 +1,53 @@
 import React, { useRef, useState, useEffect } from 'react';
-import { motion, useInView } from 'motion/react';
+import { motion, useInView, animate } from 'motion/react';
 import { ArrowUpRight, ArrowRight, Sparkles, CheckCircle2, Zap, Cpu, MessageSquare, Shield, Award } from 'lucide-react';
 import { PERSONAL_INFO } from '../data/portfolioData';
 import { soundManager } from '../utils/audio';
 import { getAboutData, PORTFOLIO_UPDATED_EVENT } from '../utils/portfolioManager';
 import { AdminAboutData } from '../types/admin';
 import { Magnetic } from './Magnetic';
+import { useIsMobileMotion } from '../utils/useIsMobileMotion';
+
+const AnimatedStatValue: React.FC<{ value: string }> = ({ value }) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const inView = useInView(ref, { once: true, amount: 0.25 });
+  const { prefersReducedMotion } = useIsMobileMotion();
+
+  const match = value.trim().match(/^([^0-9]*)(\d+(?:\.\d+)?)(.*)$/);
+  const prefix = match?.[1] ?? '';
+  const target = match ? Number(match[2]) : NaN;
+  const suffix = match?.[3] ?? '';
+  const isNumeric = Boolean(match && !Number.isNaN(target));
+
+  const [displayNum, setDisplayNum] = useState<number>(isNumeric ? 0 : 0);
+
+  useEffect(() => {
+    if (!isNumeric) return;
+    if (prefersReducedMotion) {
+      setDisplayNum(target);
+      return;
+    }
+    if (!inView) return;
+
+    const controls = animate(0, target, {
+      duration: 1.15,
+      ease: [0.16, 1, 0.3, 1],
+      onUpdate: (latest) => {
+        setDisplayNum(Math.round(latest));
+      },
+    });
+    return () => controls.stop();
+  }, [inView, target, isNumeric, prefersReducedMotion]);
+
+  return (
+    <div
+      ref={ref}
+      className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-[#a3e635] tracking-tight tabular-nums"
+    >
+      {isNumeric ? `${prefix}${displayNum}${suffix}` : value}
+    </div>
+  );
+};
 
 interface AboutProps {
   onOpenResume: () => void;
@@ -58,32 +100,43 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
 
       <div className="max-w-7xl mx-auto">
         {/* Top Header Tag & Full Profile Link */}
-        <motion.div
-          initial={{ opacity: 0, y: 22 }}
-          whileInView={{ opacity: 1, y: 0 }}
-          viewport={{ once: true, amount: 0.1 }}
-          transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-          className="flex items-center justify-between border-b border-white/[0.08] pb-6 mb-12 sm:mb-16"
-        >
-          <div className="flex items-center gap-2.5 font-mono-code text-xs sm:text-sm text-white/50 tracking-wider">
-            <span className="text-[#a3e635] font-bold">#02</span>
-            <span>//</span>
-            <span className="uppercase tracking-widest text-white/80">ABOUT</span>
-          </div>
-
-          <button
-            id="about-full-profile-btn"
-            onClick={() => {
-              soundManager.playPop();
-              onOpenResume();
-            }}
-            className="group flex items-center gap-1.5 font-mono-code text-xs sm:text-sm text-white/70 hover:text-[#a3e635] transition-colors tracking-widest uppercase cursor-pointer"
-            data-cursor="button"
+        <div className="relative pb-6 mb-12 sm:mb-16">
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            whileInView={{ opacity: 1, y: 0 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
+            className="flex items-center justify-between"
           >
-            <span>FULL DOSSIER</span>
-            <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform text-[#a3e635]" />
-          </button>
-        </motion.div>
+            <div className="flex items-center gap-2.5 font-mono-code text-xs sm:text-sm text-white/50 tracking-wider">
+              <span className="text-[#a3e635] font-bold">#02</span>
+              <span>//</span>
+              <span className="uppercase tracking-widest text-white/80">ABOUT</span>
+            </div>
+
+            <button
+              id="about-full-profile-btn"
+              onClick={() => {
+                soundManager.playPop();
+                onOpenResume();
+              }}
+              className="group flex items-center gap-1.5 font-mono-code text-xs sm:text-sm text-white/70 hover:text-[#a3e635] transition-colors tracking-widest uppercase cursor-pointer"
+              data-cursor="button"
+            >
+              <span>FULL DOSSIER</span>
+              <ArrowUpRight className="w-4 h-4 group-hover:translate-x-0.5 group-hover:-translate-y-0.5 transition-transform text-[#a3e635]" />
+            </button>
+          </motion.div>
+
+          {/* Animated Horizontal Hairline */}
+          <motion.div
+            initial={{ scaleX: 0 }}
+            whileInView={{ scaleX: 1 }}
+            viewport={{ once: true, amount: 0.1 }}
+            transition={{ duration: 0.85, ease: [0.22, 1, 0.36, 1] }}
+            className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.08] origin-left will-change-transform"
+          />
+        </div>
 
         {/* Section 07 Dramatic Statement: Word-by-Word Blur-to-Sharp & Clip Reveal */}
         <div className="mb-16 sm:mb-24 max-w-5xl">
@@ -188,30 +241,37 @@ export const About: React.FC<AboutProps> = ({ onOpenResume, onConnect }) => {
 
           {/* Right Column: Key Stats & Value Guarantees ("Why Athif/Sinan?") */}
           <div className="lg:col-span-6 space-y-10 lg:pl-4">
-            {/* Dynamic Metric Badges */}
-            <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 border-b border-white/[0.08] pb-10">
-              {aboutData.stats.map((st, sIdx) => (
-                <motion.div
-                  key={sIdx}
-                  initial={{ opacity: 0, y: 22 }}
-                  whileInView={{ opacity: 1, y: 0 }}
-                  viewport={{ once: true, amount: 0.08 }}
-                  transition={{
-                    duration: 0.55,
-                    delay: sIdx * 0.07,
-                    ease: [0.22, 1, 0.36, 1],
-                  }}
-                  whileHover={{ y: -4 }}
-                  className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-[#a3e635]/35 transition-colors"
-                >
-                  <div className="font-display font-black text-2xl sm:text-3xl md:text-4xl text-[#a3e635] tracking-tight tabular-nums">
-                    {st.value}
-                  </div>
-                  <div className="font-mono-code text-[10px] text-white/50 tracking-wider uppercase mt-1">
-                    {st.label}
-                  </div>
-                </motion.div>
-              ))}
+            {/* Dynamic Metric Badges with Smooth Count-Up & Animated Horizontal Divider */}
+            <div className="relative pb-10">
+              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+                {aboutData.stats.map((st, sIdx) => (
+                  <motion.div
+                    key={sIdx}
+                    initial={{ opacity: 0, y: 22 }}
+                    whileInView={{ opacity: 1, y: 0 }}
+                    viewport={{ once: true, amount: 0.08 }}
+                    transition={{
+                      duration: 0.55,
+                      delay: sIdx * 0.07,
+                      ease: [0.22, 1, 0.36, 1],
+                    }}
+                    whileHover={{ y: -4 }}
+                    className="p-3.5 rounded-2xl bg-white/[0.02] border border-white/5 hover:border-[#a3e635]/35 transition-colors"
+                  >
+                    <AnimatedStatValue value={st.value} />
+                    <div className="font-mono-code text-[10px] text-white/50 tracking-wider uppercase mt-1">
+                      {st.label}
+                    </div>
+                  </motion.div>
+                ))}
+              </div>
+              <motion.div
+                initial={{ scaleX: 0 }}
+                whileInView={{ scaleX: 1 }}
+                viewport={{ once: true, amount: 0.1 }}
+                transition={{ duration: 0.85, delay: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                className="absolute bottom-0 left-0 right-0 h-px bg-white/[0.08] origin-left will-change-transform"
+              />
             </div>
 
             {/* Why Athif & Sinan? Value Cards */}
